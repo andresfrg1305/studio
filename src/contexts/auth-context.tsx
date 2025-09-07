@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import type { Profile } from '@/lib/types';
 import { auth, db } from '@/lib/firebase';
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, User, createUserWithEmailAndPassword } from 'firebase/auth';
-import { doc, getDoc, setDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc, collection, query, where, getDocs } from 'firebase/firestore';
 
 interface AuthContextType {
   user: Profile | null;
@@ -25,19 +25,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser: User | null) => {
       if (firebaseUser) {
-        // Fetch user profile from Firestore
         const userDocRef = doc(db, 'profiles', firebaseUser.uid);
         const userDoc = await getDoc(userDocRef);
         if (userDoc.exists()) {
            const userProfile = userDoc.data() as Profile;
            // Firestore timestamps need to be converted to JS Date objects
-           const createdAt = userProfile.createdAt as unknown as Timestamp;
+           const createdAt = userProfile.createdAt as any;
            if (createdAt && typeof createdAt.toDate === 'function') {
                 userProfile.createdAt = createdAt.toDate();
            }
            setUser(userProfile);
         } else {
-          // This case might happen if a user is created in Auth but their profile isn't in Firestore.
           console.warn("User exists in Auth, but no profile found in Firestore.");
           setUser(null);
         }
@@ -54,7 +52,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setLoading(true);
     try {
       await signInWithEmailAndPassword(auth, email, pass);
-      // onAuthStateChanged will handle setting the user
       setLoading(false);
       return true;
     } catch (error) {
@@ -66,22 +63,31 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const register = async (data: Omit<Profile, 'id' | 'role' | 'createdAt'> & {password: string}): Promise<{ success: boolean; error?: string }> => {
     try {
-        const { email, password, ...profileData } = data;
+        const { email, password, interiorNumber, houseNumber, ...profileData } = data;
+
+        // Check for duplicate housing
+        const profilesRef = collection(db, "profiles");
+        const q = query(profilesRef, where("interiorNumber", "==", interiorNumber), where("houseNumber", "==", houseNumber));
+        const querySnapshot = await getDocs(q);
+
+        if (!querySnapshot.empty) {
+            return { success: false, error: 'Esta vivienda ya se encuentra registrada.' };
+        }
 
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const firebaseUser = userCredential.user;
 
-        // Create user profile in Firestore
         const userDocRef = doc(db, 'profiles', firebaseUser.uid);
         await setDoc(userDocRef, {
             ...profileData,
             id: firebaseUser.uid,
             email: email,
-            role: 'resident', // All self-registered users are residents
-            createdAt: new Date() // Use a regular JS Date object
+            interiorNumber: interiorNumber,
+            houseNumber: houseNumber,
+            role: 'resident',
+            createdAt: new Date()
         });
 
-        // Logout the user immediately after registration so they have to log in.
         await signOut(auth);
 
         return { success: true };
@@ -99,7 +105,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const logout = async () => {
     try {
       await signOut(auth);
-      // onAuthStateChanged will handle setting user to null
       router.push('/login');
     } catch (error) {
       console.error("Firebase Logout Error:", error);
