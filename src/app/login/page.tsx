@@ -1,0 +1,29 @@
+import { Building } from 'lucide-react';
+import { LoginForm } from '@/components/app/login-form';
+import Link from 'next/link';
+
+export default function LoginPage() {
+  return (
+    <div className="flex min-h-screen items-center justify-center p-4">
+      <div className="w-full max-w-md space-y-8">
+        <div className="flex flex-col items-center text-center">
+          <Link href="/" className="flex items-center mb-6">
+            <Building className="h-8 w-8 text-primary" />
+            <span className="ml-3 text-3xl font-bold font-headline">GestionaPH</span>
+          </Link>
+          <h1 className="text-2xl font-bold font-headline">Bienvenido de Nuevo</h1>
+          <p className="text-muted-foreground">Ingresa tus credenciales para acceder a tu portal.</p>
+        </div>
+        <LoginForm />
+         <p className="px-8 text-center text-sm text-muted-foreground">
+            <Link
+              href="/"
+              className="underline underline-offset-4 hover:text-primary"
+            >
+              Volver a la página principal
+            </Link>
+          </p>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,109 @@
+"use client";
+
+import { useState } from 'react';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { MoreHorizontal, PlusCircle, FileDown } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+type ResidentData = {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  interiorNumber: number;
+  houseNumber: string;
+  vehicleCount: number;
+  vehicles: string;
+};
+
+interface ResidentsClientProps {
+  data: ResidentData[];
+}
+
+export function ResidentsClient({ data }: ResidentsClientProps) {
+  const [filter, setFilter] = useState('');
+
+  const filteredData = data.filter(item =>
+    item.fullName.toLowerCase().includes(filter.toLowerCase()) ||
+    item.email.toLowerCase().includes(filter.toLowerCase()) ||
+    item.houseNumber.toLowerCase().includes(filter.toLowerCase()) ||
+    item.vehicles.toLowerCase().includes(filter.toLowerCase())
+  );
+
+  return (
+    <div className="bg-card p-4 rounded-lg shadow-sm">
+      <div className="flex items-center justify-between mb-4">
+        <Input
+          placeholder="Buscar por nombre, email, casa, placa..."
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          className="max-w-sm"
+        />
+        <div className="flex gap-2">
+            <Button variant="outline"><FileDown className="mr-2 h-4 w-4" /> Exportar</Button>
+            <Button className="bg-accent text-accent-foreground hover:bg-accent/90">
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Crear Residente
+            </Button>
+        </div>
+      </div>
+      <div className="rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Nombre Completo</TableHead>
+              <TableHead>Vivienda</TableHead>
+              <TableHead>Email</TableHead>
+              <TableHead>Teléfono</TableHead>
+              <TableHead>Vehículos</TableHead>
+              <TableHead>Acciones</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filteredData.length > 0 ? (
+              filteredData.map((resident) => (
+                <TableRow key={resident.id}>
+                  <TableCell className="font-medium">{resident.fullName}</TableCell>
+                  <TableCell>{resident.houseNumber}</TableCell>
+                  <TableCell>{resident.email}</TableCell>
+                  <TableCell>{resident.phone}</TableCell>
+                  <TableCell>{resident.vehicles || 'N/A'}</TableCell>
+                  <TableCell>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="h-8 w-8 p-0">
+                          <span className="sr-only">Abrir menú</span>
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+                        <DropdownMenuItem>Editar</DropdownMenuItem>
+                        <DropdownMenuItem>Ver detalles</DropdownMenuItem>
+                        <DropdownMenuItem className="text-destructive">Eliminar</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell colSpan={6} className="h-24 text-center">
+                  No se encontraron residentes.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  );
+}
