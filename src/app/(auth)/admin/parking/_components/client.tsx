@@ -1,12 +1,17 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { db } from '@/lib/firebase';
+import { collection, getDocs, query, where } from 'firebase/firestore';
+import type { Profile } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { ChevronDown, FileDown } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
+import { parkingAssignments, vehicles, parkingSpots } from '@/lib/mock-data';
 
 type AssignmentData = {
   id: string;
@@ -20,11 +25,9 @@ type AssignmentData = {
   status: 'active' | 'expired' | 'cancelled';
 };
 
-interface ParkingClientProps {
-  data: AssignmentData[];
-}
-
-export function ParkingClient({ data }: ParkingClientProps) {
+export function ParkingClient() {
+  const [data, setData] = useState<AssignmentData[]>([]);
+  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('');
   const [visibleColumns, setVisibleColumns] = useState({
     userHouse: true,
@@ -35,6 +38,55 @@ export function ParkingClient({ data }: ParkingClientProps) {
     endDate: true,
     paymentStatus: true,
   });
+  
+  useEffect(() => {
+    const fetchProfilesAndFormat = async () => {
+        setLoading(true);
+        try {
+          const q = query(collection(db, "profiles"), where("role", "==", "resident"));
+          const querySnapshot = await getDocs(q);
+          const profiles = querySnapshot.docs.map(doc => doc.data() as Profile);
+
+          const assignments = parkingAssignments.map(assignment => {
+              const user = profiles.find(p => p.id === assignment.userId);
+              const vehicle = vehicles.find(v => v.id === assignment.vehicleId);
+              const spot = parkingSpots.find(s => s.id === assignment.parkingSpotId);
+              return {
+              ...assignment,
+              userName: user?.fullName || 'N/A',
+              userHouse: user?.houseNumber || 'N/A',
+              vehiclePlate: vehicle?.licensePlate || 'N/A',
+              spotNumber: spot?.spotNumber || 'N/A',
+              };
+          });
+          setData(assignments);
+        } catch (error) {
+            console.error("Error fetching parking data:", error);
+        } finally {
+            setLoading(false);
+        }
+    }
+    fetchProfilesAndFormat();
+  }, []);
+
+  if (loading) {
+    return (
+        <div className="bg-card p-4 rounded-lg shadow-sm">
+            <div className="flex items-center justify-between mb-4">
+                <Skeleton className="h-10 w-1/3" />
+                <div className="flex gap-2">
+                    <Skeleton className="h-10 w-24" />
+                    <Skeleton className="h-10 w-32" />
+                    <Skeleton className="h-10 w-32" />
+                    <Skeleton className="h-10 w-48" />
+                </div>
+            </div>
+            <div className="rounded-md border">
+                <Skeleton className="h-96 w-full" />
+            </div>
+        </div>
+    );
+  }
 
   const filteredData = data.filter(item =>
     item.userName.toLowerCase().includes(filter.toLowerCase()) ||

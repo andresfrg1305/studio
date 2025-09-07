@@ -1,6 +1,10 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { db } from '@/lib/firebase';
+import { collection, query, where, getDocs, onSnapshot } from 'firebase/firestore';
+import type { Profile } from '@/lib/types';
+import { vehicles as mockVehicles } from '@/lib/mock-data';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -12,6 +16,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Skeleton } from '@/components/ui/skeleton';
 
 type ResidentData = {
   id: string;
@@ -24,12 +29,55 @@ type ResidentData = {
   vehicles: string;
 };
 
-interface ResidentsClientProps {
-  data: ResidentData[];
-}
-
-export function ResidentsClient({ data }: ResidentsClientProps) {
+export function ResidentsClient() {
+  const [data, setData] = useState<ResidentData[]>([]);
+  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('');
+
+  useEffect(() => {
+    setLoading(true);
+    const q = query(collection(db, "profiles"), where("role", "==", "resident"));
+    
+    // Use onSnapshot for real-time updates
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const residentsData = querySnapshot.docs.map(doc => doc.data() as Profile);
+
+      const formattedResidents = residentsData.map(resident => {
+        const residentVehicles = mockVehicles.filter(v => v.userId === resident.id);
+        return {
+          ...resident,
+          vehicleCount: residentVehicles.length,
+          vehicles: residentVehicles.map(v => v.licensePlate).join(', '),
+        };
+      });
+      
+      setData(formattedResidents);
+      setLoading(false);
+    }, (error) => {
+      console.error("Error fetching residents:", error);
+      setLoading(false);
+    });
+
+    // Clean up the listener on component unmount
+    return () => unsubscribe();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="bg-card p-4 rounded-lg shadow-sm">
+          <div className="flex items-center justify-between mb-4">
+              <Skeleton className="h-10 w-1/3" />
+              <div className="flex gap-2">
+                <Skeleton className="h-10 w-28" />
+                <Skeleton className="h-10 w-40" />
+              </div>
+          </div>
+          <div className="rounded-md border">
+              <Skeleton className="h-96 w-full" />
+          </div>
+      </div>
+    );
+  }
 
   const filteredData = data.filter(item =>
     item.fullName.toLowerCase().includes(filter.toLowerCase()) ||
