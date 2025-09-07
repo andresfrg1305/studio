@@ -17,10 +17,10 @@ export default function LoginPage() {
         <LoginForm />
          <p className="px-8 text-center text-sm text-muted-foreground">
             <Link
-              href="/"
+              href="/register"
               className="underline underline-offset-4 hover:text-primary"
             >
-              Volver a la página principal
+              ¿No tienes una cuenta? Regístrate
             </Link>
           </p>
       </div>

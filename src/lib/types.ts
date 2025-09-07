@@ -1,5 +1,5 @@
 export interface Profile {
-  id: string;
+  id: string; // This will be the Firebase Auth UID
   email: string;
   fullName: string;
   role: 'admin' | 'resident';
