@@ -4,6 +4,8 @@ import React, { createContext, useState, useEffect, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Profile } from '@/lib/types';
 import { profiles } from '@/lib/mock-data';
+import { auth } from '@/lib/firebase';
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut, User } from 'firebase/auth';
 
 interface AuthContextType {
   user: Profile | null;
@@ -20,53 +22,47 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const router = useRouter();
 
   useEffect(() => {
-    const checkUser = () => {
-      try {
-        const storedUserId = localStorage.getItem('userId');
-        if (storedUserId) {
-          const loggedInUser = profiles.find(p => p.id === storedUserId);
-          if (loggedInUser) {
-            setUser(loggedInUser);
-          } else {
-            localStorage.removeItem('userId');
-          }
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser: User | null) => {
+      if (firebaseUser) {
+        // Find the user profile from mock data based on email
+        const userProfile = profiles.find(p => p.email === firebaseUser.email);
+        if (userProfile) {
+          setUser(userProfile);
+        } else {
+          // Handle case where firebase user has no profile in our mock data
+          setUser(null);
         }
-      } catch (error) {
-        console.error("Could not access local storage:", error);
-      } finally {
-        setLoading(false);
+      } else {
+        setUser(null);
       }
-    };
-    checkUser();
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
   }, []);
 
   const login = async (email: string, pass: string): Promise<boolean> => {
     setLoading(true);
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    const foundUser = profiles.find(p => p.email === email);
-    
-    // Hardcoded passwords for demo
-    const validAdmin = foundUser?.role === 'admin' && pass === 'admin123';
-    const validResident = foundUser?.role === 'resident' && (email === 'residente1@grecoph.com' ? pass === 'residente123' : true);
-
-
-    if (foundUser && (validAdmin || validResident)) {
-      setUser(foundUser);
-      localStorage.setItem('userId', foundUser.id);
+    try {
+      await signInWithEmailAndPassword(auth, email, pass);
+      // onAuthStateChanged will handle setting the user
       setLoading(false);
       return true;
+    } catch (error) {
+      console.error("Firebase Login Error:", error);
+      setLoading(false);
+      return false;
     }
-    
-    setLoading(false);
-    return false;
   };
 
-  const logout = () => {
-    setUser(null);
-    localStorage.removeItem('userId');
-    router.push('/login');
+  const logout = async () => {
+    try {
+      await signOut(auth);
+      // onAuthStateChanged will handle setting user to null
+      router.push('/login');
+    } catch (error) {
+      console.error("Firebase Logout Error:", error);
+    }
   };
 
   const value = { user, login, logout, loading };
