@@ -1,3 +1,5 @@
+"use client";
+
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { communityProjects, projectQuotes, projectVotes } from "@/lib/mock-data";
 import { Badge } from "@/components/ui/badge";

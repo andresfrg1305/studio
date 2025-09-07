@@ -1,3 +1,5 @@
+"use client";
+
 import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { communityProjects, notifications, parkingAssignments, parkingSpots, projectVotes } from "@/lib/mock-data";
