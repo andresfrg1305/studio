@@ -88,6 +88,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             createdAt: new Date()
         });
 
+        // After registration, sign the user out so they can log in.
         await signOut(auth);
 
         return { success: true };
