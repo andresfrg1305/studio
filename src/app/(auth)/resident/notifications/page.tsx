@@ -5,9 +5,13 @@ import { notifications as allNotifications } from "@/lib/mock-data";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useState, useEffect } from "react";
 
 export default function ResidentNotificationsPage() {
     const { user } = useAuth();
+    // We need state to force re-render when a notification is marked as read
+    const [, setForceRender] = useState(0);
+
     if (!user) return null;
 
     const userNotifications = allNotifications.filter(n => n.userId === user.id).sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime());
@@ -24,6 +28,14 @@ export default function ResidentNotificationsPage() {
         project: 'Proyecto',
         parking: 'Parqueo',
         payment: 'Pago',
+    };
+
+    const handleMarkAsRead = (notificationId: string) => {
+        const notification = allNotifications.find(n => n.id === notificationId);
+        if (notification) {
+            notification.read = true;
+            setForceRender(Math.random()); // Force re-render
+        }
     };
     
     return (
@@ -47,10 +59,10 @@ export default function ResidentNotificationsPage() {
                                             <Badge variant={typeVariant[notification.type]}>{typeText[notification.type]}</Badge>
                                         </div>
                                         <p className="text-sm text-muted-foreground mt-1">{notification.message}</p>
-                                        <p className="text-xs text-muted-foreground mt-2">{notification.createdAt.toLocaleString()}</p>
+                                        <p className="text-xs text-muted-foreground mt-2">{notification.createdAt.toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}</p>
                                     </div>
                                     {!notification.read && (
-                                        <Button variant="outline" size="sm">Marcar como leída</Button>
+                                        <Button variant="outline" size="sm" onClick={() => handleMarkAsRead(notification.id)}>Marcar como leída</Button>
                                     )}
                                 </div>
                             </div>
