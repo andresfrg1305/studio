@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import type { Profile } from '@/lib/types';
 import { auth, db } from '@/lib/firebase';
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, User, createUserWithEmailAndPassword } from 'firebase/auth';
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 
 interface AuthContextType {
   user: Profile | null;
@@ -31,8 +31,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         if (userDoc.exists()) {
            const userProfile = userDoc.data() as Profile;
            // Firestore timestamps need to be converted to JS Date objects
-           if (userProfile.createdAt && typeof userProfile.createdAt.toDate === 'function') {
-                userProfile.createdAt = userProfile.createdAt.toDate();
+           const createdAt = userProfile.createdAt as unknown as Timestamp;
+           if (createdAt && typeof createdAt.toDate === 'function') {
+                userProfile.createdAt = createdAt.toDate();
            }
            setUser(userProfile);
         } else {
@@ -77,7 +78,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             id: firebaseUser.uid,
             email: email,
             role: 'resident', // All self-registered users are residents
-            createdAt: serverTimestamp() // Use server timestamp for consistency
+            createdAt: new Date() // Use a regular JS Date object
         });
 
         // Logout the user immediately after registration so they have to log in.
