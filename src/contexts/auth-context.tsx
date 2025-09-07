@@ -64,7 +64,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const register = async (data: Omit<Profile, 'id' | 'role' | 'createdAt'> & {password: string}): Promise<{ success: boolean; error?: string }> => {
-    setLoading(true);
     try {
         const { email, password, ...profileData } = data;
 
@@ -84,7 +83,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         // Logout the user immediately after registration so they have to log in.
         await signOut(auth);
 
-        setLoading(false);
         return { success: true };
     } catch (error: any) {
         console.error("Firebase Registration Error:", error);
@@ -92,7 +90,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         if (error.code === 'auth/email-already-in-use') {
             errorMessage = 'Este correo electrónico ya está en uso.';
         }
-        setLoading(false);
         return { success: false, error: errorMessage };
     }
   };

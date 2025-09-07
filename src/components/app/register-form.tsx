@@ -58,8 +58,8 @@ export function RegisterForm() {
         title: 'Error de Registro',
         description: result.error || 'No se pudo completar el registro.',
       });
-      setIsLoading(false);
     }
+    setIsLoading(false);
   };
 
   return (
