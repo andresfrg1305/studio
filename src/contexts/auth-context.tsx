@@ -10,7 +10,7 @@ import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 interface AuthContextType {
   user: Profile | null;
   login: (email: string, pass: string) => Promise<boolean>;
-  register: (data: Omit<Profile, 'id' | 'role' | 'createdAt'>) => Promise<{ success: boolean; error?: string }>;
+  register: (data: Omit<Profile, 'id' | 'role' | 'createdAt'> & {password: string}) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
   loading: boolean;
 }
@@ -63,15 +63,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  const register = async (data: Omit<Profile, 'id' | 'role' | 'createdAt'>): Promise<{ success: boolean; error?: string }> => {
+  const register = async (data: Omit<Profile, 'id' | 'role' | 'createdAt'> & {password: string}): Promise<{ success: boolean; error?: string }> => {
     setLoading(true);
     try {
-        const { email, ...profileData } = data;
-        // The password isn't part of the profile data
-        const tempPassword = (profileData as any).password;
-        delete (profileData as any).password;
+        const { email, password, ...profileData } = data;
 
-        const userCredential = await createUserWithEmailAndPassword(auth, email, tempPassword);
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const firebaseUser = userCredential.user;
 
         // Create user profile in Firestore
