@@ -1,10 +1,28 @@
-import { Button } from "@/components/ui/button";
+"use client";
+
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { communityProjects, projectVotes } from "@/lib/mock-data";
-import { PlusCircle, Users } from "lucide-react";
+import { communityProjects as initialProjects, projectVotes } from "@/lib/mock-data";
+import type { CommunityProject } from '@/lib/types';
+import { Users } from "lucide-react";
+import { ProjectForm } from './_components/project-form';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 
 export default function ProjectsAdminPage() {
+    const [projects, setProjects] = useState<CommunityProject[]>([]);
+
+    useEffect(() => {
+        // In a real app, you'd fetch this from a database.
+        // For now, we sort the mock data to show newest first.
+        setProjects([...initialProjects].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()));
+    }, []);
+
+    const handleProjectCreated = (newProject: CommunityProject) => {
+        initialProjects.unshift(newProject); // Add to mock data so it persists across navigation
+        setProjects(prevProjects => [newProject, ...prevProjects]);
+    };
 
     const statusVariant = {
         proposal: 'secondary',
@@ -41,27 +59,24 @@ export default function ProjectsAdminPage() {
                         Crea, publica y sigue el progreso de los proyectos de la comunidad.
                     </p>
                 </div>
-                <Button className="bg-accent text-accent-foreground hover:bg-accent/90">
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    Crear Proyecto
-                </Button>
+                <ProjectForm onProjectCreated={handleProjectCreated} />
             </div>
             
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {communityProjects.map(project => {
+                {projects.map(project => {
                     const votes = projectVotes.filter(v => v.projectId === project.id).length;
                     return (
-                        <Card key={project.id}>
+                        <Card key={project.id} className="flex flex-col">
                             <CardHeader>
-                                <CardTitle>{project.title}</CardTitle>
+                                <CardTitle className="line-clamp-2">{project.title}</CardTitle>
                                 <CardDescription>Presupuesto: ${project.budget.toLocaleString('es-CO')}</CardDescription>
                             </CardHeader>
-                            <CardContent className="space-y-4">
+                            <CardContent className="space-y-4 flex-grow">
                                 <div className="flex justify-between items-center">
                                     <Badge variant={statusVariant[project.status]}>{statusText[project.status]}</Badge>
                                     <Badge variant={priorityVariant[project.priority]}>Prioridad {priorityText[project.priority]}</Badge>
                                 </div>
-                                <p className="text-sm text-muted-foreground line-clamp-3">{project.description}</p>
+                                <p className="text-sm text-muted-foreground line-clamp-3 h-[60px]">{project.description}</p>
                                 {project.status === 'voting' && (
                                     <div className="flex items-center text-sm text-muted-foreground">
                                         <Users className="mr-2 h-4 w-4" />
@@ -70,7 +85,9 @@ export default function ProjectsAdminPage() {
                                 )}
                             </CardContent>
                             <CardFooter>
-                                <Button variant="outline" className="w-full">Ver Detalles</Button>
+                                <Button variant="outline" className="w-full" asChild>
+                                    <Link href={`/admin/projects/${project.id}`}>Ver Detalles</Link>
+                                </Button>
                             </CardFooter>
                         </Card>
                     );
