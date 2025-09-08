@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -6,17 +7,13 @@ import type { Profile } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { MoreHorizontal, PlusCircle, FileDown, ChevronDown } from 'lucide-react';
+import { MoreHorizontal, FileDown, ChevronDown } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuPortal
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from '@/components/ui/skeleton';
 import { ResidentForm } from './resident-form';
@@ -69,7 +66,8 @@ export function ResidentsClient() {
   }, []);
 
   const handleResidentCreated = (newResident: Profile) => {
-    profiles.push(newResident);
+    // No longer pushing to profiles here, as the form does it.
+    // Just re-fetch the formatted data.
     fetchResidents();
   };
 
@@ -111,7 +109,7 @@ export function ResidentsClient() {
         "Nombre Completo": item.fullName,
         "Vivienda": item.houseNumber,
         "Email": item.email,
-        "Teléfono": item.phone,
+        "Teléfono": " " + item.phone,
         "Placas Vehículos": item.vehicles || 'N/A',
       }))
     );
@@ -213,3 +211,5 @@ export function ResidentsClient() {
     </div>
   );
 }
+
+    
