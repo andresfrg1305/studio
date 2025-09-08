@@ -6,15 +6,23 @@ import type { Profile } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { MoreHorizontal, PlusCircle, FileDown } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, FileDown, ChevronDown } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuPortal
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from '@/components/ui/skeleton';
+import { ResidentForm } from './resident-form';
+import jsPDF from 'jspdf';
+import 'jspdf-autotable';
+import * as XLSX from 'xlsx';
 
 type ResidentData = {
   id: string;
@@ -27,33 +35,90 @@ type ResidentData = {
   vehicles: string;
 };
 
+// Extend jsPDF with autoTable
+interface jsPDFWithAutoTable extends jsPDF {
+  autoTable: (options: any) => jsPDF;
+}
+
 export function ResidentsClient() {
   const [data, setData] = useState<ResidentData[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('');
 
-  useEffect(() => {
-    const fetchResidents = async () => {
-        setLoading(true);
-        // Simulate API call
-        await new Promise(resolve => setTimeout(resolve, 500)); 
-        
-        const residentsData = profiles.filter(p => p.role === 'resident');
+  const fetchResidents = async () => {
+    setLoading(true);
+    await new Promise(resolve => setTimeout(resolve, 500)); 
+    
+    const residentsData = profiles.filter(p => p.role === 'resident');
 
-        const formattedResidents = residentsData.map(resident => {
-            const residentVehicles = mockVehicles.filter(v => v.userId === resident.id);
-            return {
-            ...resident,
-            vehicleCount: residentVehicles.length,
-            vehicles: residentVehicles.map(v => v.licensePlate).join(', '),
-            };
-        });
-        
-        setData(formattedResidents);
-        setLoading(false);
-    };
+    const formattedResidents = residentsData.map(resident => {
+        const residentVehicles = mockVehicles.filter(v => v.userId === resident.id);
+        return {
+          ...resident,
+          vehicleCount: residentVehicles.length,
+          vehicles: residentVehicles.map(v => v.licensePlate).join(', '),
+        };
+    });
+    
+    setData(formattedResidents.sort((a, b) => a.fullName.localeCompare(b.fullName)));
+    setLoading(false);
+  };
+  
+  useEffect(() => {
     fetchResidents();
   }, []);
+
+  const handleResidentCreated = (newResident: Profile) => {
+    profiles.push(newResident);
+    fetchResidents();
+  };
+
+  const filteredData = data.filter(item =>
+    item.fullName.toLowerCase().includes(filter.toLowerCase()) ||
+    item.email.toLowerCase().includes(filter.toLowerCase()) ||
+    item.houseNumber.toLowerCase().includes(filter.toLowerCase()) ||
+    item.vehicles.toLowerCase().includes(filter.toLowerCase())
+  );
+
+  const handleExportPDF = () => {
+    const doc = new jsPDF() as jsPDFWithAutoTable;
+    const tableColumn = ["Nombre", "Vivienda", "Email", "Teléfono", "Vehículos"];
+    const tableRows: (string | null)[][] = [];
+
+    filteredData.forEach(item => {
+        const itemData = [
+            item.fullName,
+            item.houseNumber,
+            item.email,
+            item.phone,
+            item.vehicles || 'N/A'
+        ];
+        tableRows.push(itemData);
+    });
+
+    doc.autoTable({
+        head: [tableColumn],
+        body: tableRows,
+        startY: 20,
+    });
+    doc.text("Reporte de Residentes", 14, 15);
+    doc.save("reporte_residentes.pdf");
+  };
+
+  const handleExportExcel = () => {
+    const worksheet = XLSX.utils.json_to_sheet(
+      filteredData.map(item => ({
+        "Nombre Completo": item.fullName,
+        "Vivienda": item.houseNumber,
+        "Email": item.email,
+        "Teléfono": item.phone,
+        "Placas Vehículos": item.vehicles || 'N/A',
+      }))
+    );
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Residentes");
+    XLSX.writeFile(workbook, "reporte_residentes.xlsx");
+  };
 
   if (loading) {
     return (
@@ -72,13 +137,6 @@ export function ResidentsClient() {
     );
   }
 
-  const filteredData = data.filter(item =>
-    item.fullName.toLowerCase().includes(filter.toLowerCase()) ||
-    item.email.toLowerCase().includes(filter.toLowerCase()) ||
-    item.houseNumber.toLowerCase().includes(filter.toLowerCase()) ||
-    item.vehicles.toLowerCase().includes(filter.toLowerCase())
-  );
-
   return (
     <div className="bg-card p-4 rounded-lg shadow-sm">
       <div className="flex items-center justify-between mb-4">
@@ -89,11 +147,18 @@ export function ResidentsClient() {
           className="max-w-sm"
         />
         <div className="flex gap-2">
-            <Button variant="outline"><FileDown className="mr-2 h-4 w-4" /> Exportar</Button>
-            <Button className="bg-accent text-accent-foreground hover:bg-accent/90">
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Crear Residente
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline">
+                  <FileDown className="mr-2 h-4 w-4" /> Exportar <ChevronDown className="ml-2 h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem onClick={handleExportPDF}>Exportar a PDF</DropdownMenuItem>
+                <DropdownMenuItem onClick={handleExportExcel}>Exportar a Excel</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <ResidentForm onResidentCreated={handleResidentCreated} />
         </div>
       </div>
       <div className="rounded-md border">
