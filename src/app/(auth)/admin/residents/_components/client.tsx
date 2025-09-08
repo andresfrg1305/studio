@@ -1,10 +1,8 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs, onSnapshot } from 'firebase/firestore';
+import { profiles, vehicles as mockVehicles } from '@/lib/mock-data';
 import type { Profile } from '@/lib/types';
-import { vehicles as mockVehicles } from '@/lib/mock-data';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -35,31 +33,26 @@ export function ResidentsClient() {
   const [filter, setFilter] = useState('');
 
   useEffect(() => {
-    setLoading(true);
-    const q = query(collection(db, "profiles"), where("role", "==", "resident"));
-    
-    // Use onSnapshot for real-time updates
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
-      const residentsData = querySnapshot.docs.map(doc => doc.data() as Profile);
+    const fetchResidents = async () => {
+        setLoading(true);
+        // Simulate API call
+        await new Promise(resolve => setTimeout(resolve, 500)); 
+        
+        const residentsData = profiles.filter(p => p.role === 'resident');
 
-      const formattedResidents = residentsData.map(resident => {
-        const residentVehicles = mockVehicles.filter(v => v.userId === resident.id);
-        return {
-          ...resident,
-          vehicleCount: residentVehicles.length,
-          vehicles: residentVehicles.map(v => v.licensePlate).join(', '),
-        };
-      });
-      
-      setData(formattedResidents);
-      setLoading(false);
-    }, (error) => {
-      console.error("Error fetching residents:", error);
-      setLoading(false);
-    });
-
-    // Clean up the listener on component unmount
-    return () => unsubscribe();
+        const formattedResidents = residentsData.map(resident => {
+            const residentVehicles = mockVehicles.filter(v => v.userId === resident.id);
+            return {
+            ...resident,
+            vehicleCount: residentVehicles.length,
+            vehicles: residentVehicles.map(v => v.licensePlate).join(', '),
+            };
+        });
+        
+        setData(formattedResidents);
+        setLoading(false);
+    };
+    fetchResidents();
   }, []);
 
   if (loading) {

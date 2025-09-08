@@ -19,22 +19,30 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
     if (!user) {
       // If there's no user, redirect to login
-      router.push('/login');
+      if (pathname !== '/login' && pathname !== '/register') {
+        router.push('/login');
+      }
     } else {
-      // If there is a user, redirect to the correct dashboard
+      // If there is a user, redirect to the correct dashboard if they land on a public page
       const targetDashboard = user.role === 'admin' ? '/admin/dashboard' : '/resident/dashboard';
-      // Only redirect if they are on a generic page or the wrong dashboard
-      if (pathname === '/login' || pathname === '/register' || (pathname.startsWith('/admin') && user.role !== 'admin') || (pathname.startsWith('/resident') && user.role !== 'resident')) {
+      if (pathname === '/login' || pathname === '/register') {
          router.push(targetDashboard);
       }
     }
   }, [user, loading, router, pathname]);
 
   if (loading || !user) {
+    // Show a loader while checking auth status, but allow children (login page) to render if no user
     return (
-      <div className="flex h-screen items-center justify-center">
-        <div className="h-16 w-16 animate-spin rounded-full border-4 border-solid border-primary border-t-transparent"></div>
-      </div>
+        <>
+            {pathname === '/login' || pathname === '/register' ? (
+                children
+            ) : (
+                <div className="flex h-screen items-center justify-center">
+                    <div className="h-16 w-16 animate-spin rounded-full border-4 border-solid border-primary border-t-transparent"></div>
+                </div>
+            )}
+        </>
     );
   }
 

@@ -12,6 +12,8 @@ import { useAuth } from '@/hooks/use-auth';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardFooter, CardHeader } from '../ui/card';
+import { useRouter } from 'next/navigation';
+import { profiles } from '@/lib/mock-data';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Por favor ingresa un email válido.' }),
@@ -24,6 +26,7 @@ export function LoginForm() {
   const { login } = useAuth();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const router = useRouter();
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(formSchema),
@@ -37,9 +40,9 @@ export function LoginForm() {
     setIsLoading(true);
     const success = await login(data.email, data.password);
     if (success) {
-      // The AuthProvider and AuthLayout will handle fetching the user and redirecting.
-      // We just wait here. The loading spinner will be replaced by the layout's spinner.
-      // No need to setIsLoading(false) on success, as the component will unmount.
+        const user = profiles.find(p => p.email === data.email);
+        const dashboardUrl = user?.role === 'admin' ? '/admin/dashboard' : '/resident/dashboard';
+        router.push(dashboardUrl);
     } else {
       toast({
         variant: 'destructive',
