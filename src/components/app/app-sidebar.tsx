@@ -2,10 +2,30 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Building, LayoutDashboard, Car, GanttChartSquare, Users, Bell, LogOut, Settings } from 'lucide-react';
+import { LayoutDashboard, Car, GanttChartSquare, Users, Bell, LogOut, Settings } from 'lucide-react';
 import type { Profile } from '@/lib/types';
 import { useAuth } from '@/hooks/use-auth';
 import { Button } from '../ui/button';
+
+const GrecophIcon = () => (
+    <svg
+      role="img"
+      viewBox="0 0 24 24"
+      xmlns="http://www.w3.org/2000/svg"
+      className="h-6 w-6 text-primary"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <title>Grecoph Logo</title>
+      <path d="M4 21V3a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v18" />
+      <path d="M9 15V9h4.5a2.5 2.5 0 1 1 0 5H9" />
+      <path d="m9 15 2 2 4-4" />
+    </svg>
+);
+
 
 interface AppSidebarProps {
   user: Profile;
@@ -36,7 +56,7 @@ export function AppSidebar({ user }: AppSidebarProps) {
       <div className="flex h-full max-h-screen flex-col gap-2">
         <div className="flex h-16 items-center border-b px-6">
           <Link href="/" className="flex items-center gap-2 font-semibold">
-            <Building className="h-6 w-6 text-primary" />
+            <GrecophIcon />
             <span className="">Grecoph</span>
           </Link>
         </div>

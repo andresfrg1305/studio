@@ -2,14 +2,34 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Building, ShieldCheck, Users, Vote } from 'lucide-react';
+import { ShieldCheck, Users, Vote } from 'lucide-react';
+
+const GrecophIcon = () => (
+    <svg
+      role="img"
+      viewBox="0 0 24 24"
+      xmlns="http://www.w3.org/2000/svg"
+      className="h-6 w-6 text-primary"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <title>Grecoph Logo</title>
+      <path d="M4 21V3a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v18" />
+      <path d="M9 15V9h4.5a2.5 2.5 0 1 1 0 5H9" />
+      <path d="m9 15 2 2 4-4" />
+    </svg>
+);
+
 
 export default function Home() {
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground">
       <header className="px-4 lg:px-6 h-16 flex items-center bg-background/80 backdrop-blur-sm sticky top-0 z-50 border-b">
         <Link href="#" className="flex items-center justify-center">
-          <Building className="h-6 w-6 text-primary" />
+          <GrecophIcon />
           <span className="ml-2 text-xl font-bold font-headline">Grecoph</span>
         </Link>
         <nav className="ml-auto flex gap-4 sm:gap-6">
