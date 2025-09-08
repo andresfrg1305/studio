@@ -10,6 +10,9 @@ import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMe
 import { ChevronDown, FileDown } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { parkingAssignments, vehicles, parkingSpots, profiles } from '@/lib/mock-data';
+import { AssignmentForm } from './assignment-form';
+import type { ParkingAssignment } from '@/lib/types';
+
 
 type AssignmentData = {
   id: string;
@@ -37,29 +40,40 @@ export function ParkingClient() {
     paymentStatus: true,
   });
   
-  useEffect(() => {
-    const fetchParkingData = async () => {
-        setLoading(true);
-        // Simulate API call
-        await new Promise(resolve => setTimeout(resolve, 500));
+  const fetchParkingData = async () => {
+      setLoading(true);
+      // Simulate API call
+      await new Promise(resolve => setTimeout(resolve, 500));
 
-        const assignments = parkingAssignments.map(assignment => {
-            const user = profiles.find(p => p.id === assignment.userId);
-            const vehicle = vehicles.find(v => v.id === assignment.vehicleId);
-            const spot = parkingSpots.find(s => s.id === assignment.parkingSpotId);
-            return {
-            ...assignment,
-            userName: user?.fullName || 'N/A',
-            userHouse: user?.houseNumber || 'N/A',
-            vehiclePlate: vehicle?.licensePlate || 'N/A',
-            spotNumber: spot?.spotNumber || 'N/A',
-            };
-        });
-        setData(assignments);
-        setLoading(false);
-    }
+      const assignments = parkingAssignments.map(assignment => {
+          const user = profiles.find(p => p.id === assignment.userId);
+          const vehicle = vehicles.find(v => v.id === assignment.vehicleId);
+          const spot = parkingSpots.find(s => s.id === assignment.parkingSpotId);
+          return {
+          ...assignment,
+          userName: user?.fullName || 'N/A',
+          userHouse: user?.houseNumber || 'N/A',
+          vehiclePlate: vehicle?.licensePlate || 'N/A',
+          spotNumber: spot?.spotNumber || 'N/A',
+          };
+      });
+      setData(assignments.sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime()));
+      setLoading(false);
+  }
+  
+  useEffect(() => {
     fetchParkingData();
   }, []);
+
+  const handleAssignmentCreated = (newAssignment: ParkingAssignment) => {
+    // This is a mock update. In a real app, you'd re-fetch or update the state more robustly.
+    parkingAssignments.unshift(newAssignment);
+    const spot = parkingSpots.find(s => s.id === newAssignment.parkingSpotId);
+    if (spot) {
+      spot.status = 'occupied';
+    }
+    fetchParkingData();
+  };
 
   if (loading) {
     return (
@@ -128,7 +142,7 @@ export function ParkingClient() {
         <div className="flex gap-2">
             <Button variant="outline"><FileDown className="mr-2 h-4 w-4" /> Exportar PDF</Button>
             <Button variant="outline"><FileDown className="mr-2 h-4 w-4" /> Exportar Excel</Button>
-            <Button className="bg-accent text-accent-foreground hover:bg-accent/90">Asignar Parqueadero</Button>
+            <AssignmentForm onAssignmentCreated={handleAssignmentCreated} />
         </div>
       </div>
       <div className="rounded-md border">
@@ -140,7 +154,7 @@ export function ParkingClient() {
               {visibleColumns.vehiclePlate && <TableHead>Placa</TableHead>}
               {visibleColumns.spotNumber && <TableHead>Parqueadero</TableHead>}
               {visibleColumns.startDate && <TableHead>Inicio</TableHead>}
-              {visibleColumns.endDate && <TableHead>Fin</TableHead>}
+              {visible_columns.endDate && <TableHead>Fin</TableHead>}
               {visibleColumns.paymentStatus && <TableHead>Estado Pago</TableHead>}
             </TableRow>
           </TableHeader>
