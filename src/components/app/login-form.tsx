@@ -39,13 +39,10 @@ export function LoginForm() {
     setIsLoading(true);
     const success = await login(data.email, data.password);
     if (success) {
-      // The auth context will find the user and their role
-      const user = (await import('@/lib/mock-data')).profiles.find(p => p.email === data.email);
-      if (user?.role === 'admin') {
-        router.push('/admin/dashboard');
-      } else {
-        router.push('/resident/dashboard');
-      }
+      // The AuthProvider will handle fetching the user and their role.
+      // The AuthLayout will handle redirecting to the correct dashboard.
+      // We just need to navigate to a generic authenticated route.
+      router.push('/resident/dashboard');
     } else {
       toast({
         variant: 'destructive',
