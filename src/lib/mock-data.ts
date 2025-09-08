@@ -30,14 +30,15 @@ const carColors = ["Rojo", "Azul", "Blanco", "Negro", "Gris", "Plata"];
 
 // Generate Profiles
 export const profiles: Profile[] = [];
+// Admin user is now managed in Firestore. This is here for reference.
 profiles.push({
-  id: 'admin-user-id',
+  id: 'admin-user-id', // Use a fixed, known ID for the admin
   email: 'admin@grecoph.com',
   fullName: 'Admin General',
   role: 'admin',
-  phone: generateColombianPhone(),
+  phone: '3001234567',
   interiorNumber: 1,
-  houseNumber: generateHouseNumber(1, 1),
+  houseNumber: 'Int 1 Casa 01',
   createdAt: new Date(),
 });
 

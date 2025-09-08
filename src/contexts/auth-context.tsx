@@ -26,7 +26,23 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser: User | null) => {
       if (firebaseUser) {
         const userDocRef = doc(db, 'profiles', firebaseUser.uid);
-        const userDoc = await getDoc(userDocRef);
+        let userDoc = await getDoc(userDocRef);
+
+        // Special handling for the admin user to create its profile if it doesn't exist
+        if (firebaseUser.email === 'admin@grecoph.com' && !userDoc.exists()) {
+            await setDoc(userDocRef, {
+                id: firebaseUser.uid,
+                email: 'admin@grecoph.com',
+                fullName: 'Admin General',
+                role: 'admin',
+                phone: '3001234567',
+                interiorNumber: 1,
+                houseNumber: 'Int 1 Casa 01',
+                createdAt: new Date()
+            });
+            userDoc = await getDoc(userDocRef); // Re-fetch the document
+        }
+        
         if (userDoc.exists()) {
            const userProfile = userDoc.data() as Profile;
            // Firestore timestamps need to be converted to JS Date objects
@@ -87,10 +103,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             role: 'resident',
             createdAt: new Date()
         });
-
-        // After registration, sign the user out so they can log in.
-        await signOut(auth);
-
+        
         return { success: true };
     } catch (error: any) {
         console.error("Firebase Registration Error:", error);
