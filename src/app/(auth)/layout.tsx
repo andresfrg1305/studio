@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
 import { AppSidebar } from '@/components/app/app-sidebar';
 import { SidebarProvider } from '@/components/ui/sidebar';
@@ -12,12 +12,23 @@ import { Menu, Search } from 'lucide-react';
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
-    if (!loading && !user) {
+    if (loading) return; // Wait until loading is false
+
+    if (!user) {
+      // If there's no user, redirect to login
       router.push('/login');
+    } else {
+      // If there is a user, redirect to the correct dashboard
+      const targetDashboard = user.role === 'admin' ? '/admin/dashboard' : '/resident/dashboard';
+      // Only redirect if they are on a generic page or the wrong dashboard
+      if (pathname === '/login' || pathname === '/register' || (pathname.startsWith('/admin') && user.role !== 'admin') || (pathname.startsWith('/resident') && user.role !== 'resident')) {
+         router.push(targetDashboard);
+      }
     }
-  }, [user, loading, router]);
+  }, [user, loading, router, pathname]);
 
   if (loading || !user) {
     return (

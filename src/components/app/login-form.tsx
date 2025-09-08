@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -22,7 +21,6 @@ const formSchema = z.object({
 type LoginFormValues = z.infer<typeof formSchema>;
 
 export function LoginForm() {
-  const router = useRouter();
   const { login } = useAuth();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
@@ -39,10 +37,9 @@ export function LoginForm() {
     setIsLoading(true);
     const success = await login(data.email, data.password);
     if (success) {
-      // The AuthProvider will handle fetching the user and their role.
-      // The AuthLayout will handle redirecting to the correct dashboard.
-      // We just need to navigate to a generic authenticated route.
-      router.push('/resident/dashboard');
+      // The AuthProvider and AuthLayout will handle fetching the user and redirecting.
+      // We just wait here. The loading spinner will be replaced by the layout's spinner.
+      // No need to setIsLoading(false) on success, as the component will unmount.
     } else {
       toast({
         variant: 'destructive',
