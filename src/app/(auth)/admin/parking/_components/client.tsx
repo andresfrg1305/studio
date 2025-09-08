@@ -12,7 +12,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { parkingAssignments, vehicles, parkingSpots, profiles } from '@/lib/mock-data';
 import { AssignmentForm } from './assignment-form';
 import type { ParkingAssignment } from '@/lib/types';
-
+import jsPDF from 'jspdf';
+import 'jspdf-autotable';
+import * as XLSX from 'xlsx';
+import { format } from 'date-fns';
 
 type AssignmentData = {
   id: string;
@@ -26,6 +29,11 @@ type AssignmentData = {
   status: 'active' | 'expired' | 'cancelled';
   createdAt: Date;
 };
+
+// Extend jsPDF with autoTable
+interface jsPDFWithAutoTable extends jsPDF {
+  autoTable: (options: any) => jsPDF;
+}
 
 export function ParkingClient() {
   const [data, setData] = useState<AssignmentData[]>([]);
@@ -76,6 +84,58 @@ export function ParkingClient() {
     fetchParkingData();
   };
 
+  const filteredData = data.filter(item =>
+    item.userName.toLowerCase().includes(filter.toLowerCase()) ||
+    item.userHouse.toLowerCase().includes(filter.toLowerCase()) ||
+    item.vehiclePlate.toLowerCase().includes(filter.toLowerCase()) ||
+    item.spotNumber.toLowerCase().includes(filter.toLowerCase())
+  );
+  
+  const handleExportPDF = () => {
+    const doc = new jsPDF() as jsPDFWithAutoTable;
+    const tableColumn = ["Casa", "Residente", "Placa", "Parqueadero", "Inicio", "Fin", "Estado Pago"];
+    const tableRows: (string | null)[][] = [];
+
+    filteredData.forEach(item => {
+        const itemData = [
+            item.userHouse,
+            item.userName,
+            item.vehiclePlate,
+            item.spotNumber,
+            format(item.startDate, 'yyyy-MM-dd'),
+            format(item.endDate, 'yyyy-MM-dd'),
+            item.paymentStatus === 'paid' ? 'Pagado' : 'Pendiente'
+        ];
+        tableRows.push(itemData);
+    });
+
+    doc.autoTable({
+        head: [tableColumn],
+        body: tableRows,
+        startY: 20,
+    });
+    doc.text("Reporte de Asignaciones de Parqueadero", 14, 15);
+    doc.save("reporte_parqueaderos.pdf");
+  };
+
+  const handleExportExcel = () => {
+    const worksheet = XLSX.utils.json_to_sheet(
+      filteredData.map(item => ({
+        "Casa": item.userHouse,
+        "Residente": item.userName,
+        "Placa": item.vehiclePlate,
+        "Parqueadero": item.spotNumber,
+        "Inicio": format(item.startDate, 'yyyy-MM-dd'),
+        "Fin": format(item.endDate, 'yyyy-MM-dd'),
+        "Estado Pago": item.paymentStatus === 'paid' ? 'Pagado' : 'Pendiente',
+      }))
+    );
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Asignaciones");
+    XLSX.writeFile(workbook, "reporte_parqueaderos.xlsx");
+  };
+
+
   if (loading) {
     return (
         <div className="bg-card p-4 rounded-lg shadow-sm">
@@ -94,13 +154,6 @@ export function ParkingClient() {
         </div>
     );
   }
-
-  const filteredData = data.filter(item =>
-    item.userName.toLowerCase().includes(filter.toLowerCase()) ||
-    item.userHouse.toLowerCase().includes(filter.toLowerCase()) ||
-    item.vehiclePlate.toLowerCase().includes(filter.toLowerCase()) ||
-    item.spotNumber.toLowerCase().includes(filter.toLowerCase())
-  );
 
   const paymentStatusVariant = {
     paid: 'default',
@@ -141,8 +194,8 @@ export function ParkingClient() {
             </DropdownMenu>
         </div>
         <div className="flex gap-2">
-            <Button variant="outline"><FileDown className="mr-2 h-4 w-4" /> Exportar PDF</Button>
-            <Button variant="outline"><FileDown className="mr-2 h-4 w-4" /> Exportar Excel</Button>
+            <Button variant="outline" onClick={handleExportPDF}><FileDown className="mr-2 h-4 w-4" /> Exportar PDF</Button>
+            <Button variant="outline" onClick={handleExportExcel}><FileDown className="mr-2 h-4 w-4" /> Exportar Excel</Button>
             <AssignmentForm onAssignmentCreated={handleAssignmentCreated} />
         </div>
       </div>
