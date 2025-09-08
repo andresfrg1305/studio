@@ -24,6 +24,7 @@ type AssignmentData = {
   endDate: Date;
   paymentStatus: 'paid' | 'unpaid';
   status: 'active' | 'expired' | 'cancelled';
+  createdAt: Date;
 };
 
 export function ParkingClient() {
@@ -154,7 +155,7 @@ export function ParkingClient() {
               {visibleColumns.vehiclePlate && <TableHead>Placa</TableHead>}
               {visibleColumns.spotNumber && <TableHead>Parqueadero</TableHead>}
               {visibleColumns.startDate && <TableHead>Inicio</TableHead>}
-              {visible_columns.endDate && <TableHead>Fin</TableHead>}
+              {visibleColumns.endDate && <TableHead>Fin</TableHead>}
               {visibleColumns.paymentStatus && <TableHead>Estado Pago</TableHead>}
             </TableRow>
           </TableHeader>
