@@ -9,7 +9,7 @@ export default function LoginPage() {
         <div className="flex flex-col items-center text-center">
           <Link href="/" className="flex items-center mb-6">
             <Building className="h-8 w-8 text-primary" />
-            <span className="ml-3 text-3xl font-bold font-headline">GestionaPH</span>
+            <span className="ml-3 text-3xl font-bold font-headline">Grecoph</span>
           </Link>
           <h1 className="text-2xl font-bold font-headline">Bienvenido de Nuevo</h1>
           <p className="text-muted-foreground">Ingresa tus credenciales para acceder a tu portal.</p>

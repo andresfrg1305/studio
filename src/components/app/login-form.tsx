@@ -89,7 +89,7 @@ export function LoginForm() {
           </div>
         </CardContent>
         <CardFooter className="flex flex-col">
-          <Button disabled={isLoading} className="w-full bg-accent text-accent-foreground hover:bg-accent/90">
+          <Button disabled={isLoading} className="w-full">
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Iniciar Sesión
           </Button>

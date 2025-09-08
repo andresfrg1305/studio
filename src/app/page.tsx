@@ -2,15 +2,15 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Building, ShieldCheck, Users } from 'lucide-react';
+import { Building, ShieldCheck, Users, Vote } from 'lucide-react';
 
 export default function Home() {
   return (
-    <div className="flex flex-col min-h-screen">
-      <header className="px-4 lg:px-6 h-16 flex items-center bg-background/80 backdrop-blur-sm sticky top-0 z-50">
+    <div className="flex flex-col min-h-screen bg-background text-foreground">
+      <header className="px-4 lg:px-6 h-16 flex items-center bg-background/80 backdrop-blur-sm sticky top-0 z-50 border-b">
         <Link href="#" className="flex items-center justify-center">
           <Building className="h-6 w-6 text-primary" />
-          <span className="ml-2 text-xl font-bold font-headline">GestionaPH</span>
+          <span className="ml-2 text-xl font-bold font-headline">Grecoph</span>
         </Link>
         <nav className="ml-auto flex gap-4 sm:gap-6">
           <Link
@@ -44,21 +44,21 @@ export default function Home() {
               <div className="flex flex-col justify-center space-y-4">
                 <div className="space-y-2">
                   <h1 className="text-3xl font-bold tracking-tighter sm:text-5xl xl:text-6xl/none font-headline">
-                    La gestión de tu hogar, simplificada.
+                    Gestión PH moderna y eficiente.
                   </h1>
                   <p className="max-w-[600px] text-muted-foreground md:text-xl">
-                    GestionaPH es la plataforma todo-en-uno para la administración de propiedades horizontales. Optimiza recursos, mejora la comunicación y vive en comunidad de forma más organizada.
+                    Grecoph es la plataforma todo-en-uno para la gestión de proyectos y control de parqueaderos en propiedad horizontal. Optimiza recursos y mejora la comunicación.
                   </p>
                 </div>
                 <div className="flex flex-col gap-2 min-[400px]:flex-row">
-                  <Button asChild size="lg" className="bg-accent text-accent-foreground hover:bg-accent/90">
+                  <Button asChild size="lg">
                     <Link href="/login">Accede a tu portal</Link>
                   </Button>
                 </div>
               </div>
               <Image
                 src="https://picsum.photos/600/400"
-                data-ai-hint="residential complex"
+                data-ai-hint="modern apartment building"
                 width="600"
                 height="400"
                 alt="Hero"
@@ -72,7 +72,7 @@ export default function Home() {
           <div className="container px-4 md:px-6">
             <div className="flex flex-col items-center justify-center space-y-4 text-center">
               <div className="space-y-2">
-                <div className="inline-block rounded-lg bg-secondary px-3 py-1 text-sm">
+                <div className="inline-block rounded-lg bg-secondary px-3 py-1 text-sm text-secondary-foreground">
                   Características Clave
                 </div>
                 <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">
@@ -95,7 +95,7 @@ export default function Home() {
               </div>
               <div className="grid gap-1 text-center">
                 <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary text-primary-foreground mb-4">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-8 w-8"><path d="M12 2a10 10 0 1 0 10 10H12V2z"/><path d="M12 12a10 10 0 0 0 10-10V2a10 10 0 0 0-10 10z"/></svg>
+                  <Vote className="h-8 w-8"/>
                 </div>
                 <h3 className="text-lg font-bold font-headline">Proyectos y Votaciones</h3>
                 <p className="text-sm text-muted-foreground">
@@ -106,7 +106,7 @@ export default function Home() {
                 <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary text-primary-foreground mb-4">
                   <ShieldCheck className="h-8 w-8" />
                 </div>
-                <h3 className="text-lg font-bold font-headline">Parqueaderos y Pagos</h3>
+                <h3 className="text-lg font-bold font-headline">Parqueaderos y Control</h3>
                 <p className="text-sm text-muted-foreground">
                   Asigna y gestiona los espacios de parqueo, controla las fechas de rotación y lleva un registro de los pagos.
                 </p>
@@ -129,7 +129,7 @@ export default function Home() {
               <Card>
                 <CardContent className="p-6">
                   <p className="italic">
-                    “GestionaPH ha transformado la forma en que administramos el conjunto. Ahora todo es más rápido y transparente. ¡Mis residentes están encantados!”
+                    “Grecoph ha transformado la forma en que administramos el conjunto. Ahora todo es más rápido y transparente. ¡Mis residentes están encantados!”
                   </p>
                   <div className="mt-4 font-semibold">- Ana María, Administradora</div>
                 </CardContent>
@@ -150,14 +150,14 @@ export default function Home() {
       <footer id="contact" className="bg-primary text-primary-foreground p-6 md:py-12 w-full">
         <div className="container max-w-7xl grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8">
           <div className="grid gap-1">
-            <h3 className="font-semibold font-headline">GestionaPH</h3>
+            <h3 className="font-semibold font-headline">Grecoph</h3>
             <p className="text-sm text-primary-foreground/80">
               Soluciones integrales para propiedad horizontal.
             </p>
           </div>
           <div className="grid gap-1">
             <h3 className="font-semibold">Contacto</h3>
-            <p className="text-sm text-primary-foreground/80">Email: info@gestionaph.com</p>
+            <p className="text-sm text-primary-foreground/80">Email: info@grecoph.com</p>
             <p className="text-sm text-primary-foreground/80">Teléfono: +57 300 123 4567</p>
           </div>
           <div className="grid gap-1">

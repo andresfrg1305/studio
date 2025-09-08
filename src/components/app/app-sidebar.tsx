@@ -37,7 +37,7 @@ export function AppSidebar({ user }: AppSidebarProps) {
         <div className="flex h-16 items-center border-b px-6">
           <Link href="/" className="flex items-center gap-2 font-semibold">
             <Building className="h-6 w-6 text-primary" />
-            <span className="">GestionaPH</span>
+            <span className="">Grecoph</span>
           </Link>
         </div>
         <div className="flex-1">
@@ -47,7 +47,7 @@ export function AppSidebar({ user }: AppSidebarProps) {
                 key={item.href}
                 href={item.href}
                 className={`flex items-center gap-3 rounded-lg px-3 py-2 transition-all hover:text-primary ${
-                  pathname === item.href ? 'bg-muted text-primary' : 'text-muted-foreground'
+                  pathname.startsWith(item.href) && item.href !== '/admin/dashboard' && item.href !== '/resident/dashboard' || pathname === item.href ? 'bg-muted text-primary' : 'text-muted-foreground'
                 }`}
               >
                 <item.icon className="h-4 w-4" />

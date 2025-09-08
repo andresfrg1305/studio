@@ -62,7 +62,7 @@ export default function ResidentProjectsPage() {
                                         <div className="font-medium">{quote.providerName} - ${quote.amount.toLocaleString('es-CO')}</div>
                                         <div className="flex gap-2">
                                             <Button variant="ghost" size="sm"><FileText className="mr-2 h-4 w-4"/>Ver PDF</Button>
-                                            <Button size="sm" disabled={!!userVote} className="bg-accent text-accent-foreground hover:bg-accent/90">
+                                            <Button size="sm" disabled={!!userVote}>
                                                 <Vote className="mr-2 h-4 w-4"/>Votar
                                             </Button>
                                         </div>

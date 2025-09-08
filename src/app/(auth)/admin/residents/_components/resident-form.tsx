@@ -155,7 +155,7 @@ export function ResidentForm({ resident, onResidentCreated }: ResidentFormProps)
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="bg-accent text-accent-foreground hover:bg-accent/90">
+        <Button>
             <PlusCircle className="mr-2 h-4 w-4" />
             Crear Residente
         </Button>
@@ -308,7 +308,7 @@ export function ResidentForm({ resident, onResidentCreated }: ResidentFormProps)
 
             <DialogFooter className="pt-4">
                 <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Cancelar</Button>
-                <Button type="submit" disabled={isLoading} className="bg-accent text-accent-foreground hover:bg-accent/90">
+                <Button type="submit" disabled={isLoading}>
                     {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     Guardar Residente
                 </Button>
@@ -319,5 +319,3 @@ export function ResidentForm({ resident, onResidentCreated }: ResidentFormProps)
     </Dialog>
   );
 }
-
-    

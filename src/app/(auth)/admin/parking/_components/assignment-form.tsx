@@ -117,7 +117,7 @@ export function AssignmentForm({ onAssignmentCreated }: AssignmentFormProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="bg-accent text-accent-foreground hover:bg-accent/90">Asignar Parqueadero</Button>
+        <Button>Asignar Parqueadero</Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
@@ -265,7 +265,7 @@ export function AssignmentForm({ onAssignmentCreated }: AssignmentFormProps) {
                 <DialogClose asChild>
                     <Button type="button" variant="secondary">Cancelar</Button>
                 </DialogClose>
-                <Button type="submit" disabled={isLoading} className="bg-accent text-accent-foreground hover:bg-accent/90">
+                <Button type="submit" disabled={isLoading}>
                     {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     Guardar Asignación
                 </Button>
