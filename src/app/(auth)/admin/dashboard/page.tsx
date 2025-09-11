@@ -1,12 +1,47 @@
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Car, GanttChartSquare, Users, Wallet } from "lucide-react";
-// Mock data is no longer used. You will need to implement Firebase fetching here.
+import { collection, query, where, getDocs, getCountFromServer } from 'firebase/firestore';
+import { db } from '@/lib/firebase/server';
 
-export default function AdminDashboardPage() {
-  const totalResidents = 0; // Replace with Firebase data
-  const activeProjects = 0; // Replace with Firebase data
-  const occupiedSpots = 0; // Replace with Firebase data
-  const unpaidAssignments = 0; // Replace with Firebase data
+async function getDashboardStats() {
+  try {
+    const profilesCol = collection(db, 'profiles');
+    const projectsCol = collection(db, 'communityProjects');
+    const parkingSpotsCol = collection(db, 'parkingSpots');
+    const assignmentsCol = collection(db, 'parkingAssignments');
+
+    // Total Residentes
+    const residentsQuery = query(profilesCol, where('role', '==', 'resident'));
+    const totalResidentsSnapshot = await getCountFromServer(residentsQuery);
+    const totalResidents = totalResidentsSnapshot.data().count;
+
+    // Proyectos Activos
+    const activeProjectsQuery = query(projectsCol, where('status', 'in', ['proposal', 'voting']));
+    const activeProjectsSnapshot = await getCountFromServer(activeProjectsQuery);
+    const activeProjects = activeProjectsSnapshot.data().count;
+    
+    // Parqueaderos Ocupados
+    const occupiedSpotsQuery = query(parkingSpotsCol, where('status', '==', 'occupied'));
+    const occupiedSpotsSnapshot = await getCountFromServer(occupiedSpotsQuery);
+    const occupiedSpots = occupiedSpotsSnapshot.data().count;
+
+    // Pagos Pendientes
+    const unpaidAssignmentsQuery = query(assignmentsCol, where('paymentStatus', '==', 'unpaid'), where('status', '==', 'active'));
+    const unpaidAssignmentsSnapshot = await getCountFromServer(unpaidAssignmentsQuery);
+    const unpaidAssignments = unpaidAssignmentsSnapshot.data().count;
+
+    return { totalResidents, activeProjects, occupiedSpots, unpaidAssignments };
+
+  } catch (error) {
+    console.error("Error fetching dashboard stats:", error);
+    return { totalResidents: 0, activeProjects: 0, occupiedSpots: 0, unpaidAssignments: 0 };
+  }
+}
+
+
+export default async function AdminDashboardPage() {
+  const { totalResidents, activeProjects, occupiedSpots, unpaidAssignments } = await getDashboardStats();
 
   return (
     <div className="space-y-4">
@@ -70,7 +105,7 @@ export default function AdminDashboardPage() {
           <CardTitle>Bienvenido, Administrador</CardTitle>
         </CardHeader>
         <CardContent>
-            <p>Desde este panel puedes gestionar todos los aspectos de la comunidad. Usa el menú de la izquierda para navegar. Los datos ahora se leerán desde la base de datos de Firebase.</p>
+            <p>Desde este panel puedes gestionar todos los aspectos de la comunidad. Usa el menú de la izquierda para navegar. Los datos ahora se leen desde la base de datos de Firebase.</p>
         </CardContent>
       </Card>
     </div>

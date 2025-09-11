@@ -11,6 +11,7 @@ import type { CommunityProject } from "@/lib/types";
 // This data should be fetched from Firebase
 const getDashboardData = async (userId: string) => {
     // TODO: Implement firebase fetching
+    console.log(`Fetching dashboard data for user: ${userId}`);
     return {
         userSpot: null,
         userAssignment: null,
@@ -30,24 +31,29 @@ export default function ResidentDashboardPage() {
     const [unreadNotifications, setUnreadNotifications] = useState(0);
     const [votingProjects, setVotingProjects] = useState<CommunityProject[]>([]);
     const [recentProjects, setRecentProjects] = useState<CommunityProject[]>([]);
+    const [loading, setLoading] = useState(true);
 
 
     useEffect(() => {
         if (user) {
-            // Fetch data when user is available.
-            // In a real app, you would have a loading state.
-            // getDashboardData(user.id).then(data => {
-            //     setUserSpot(data.userSpot);
-            //     setUserAssignment(data.userAssignment);
-            //     setUnreadNotifications(data.unreadNotifications);
-            //     setVotingProjects(data.votingProjects);
-            //     setRecentProjects(data.recentProjects);
-            // });
+            setLoading(true);
+            getDashboardData(user.id).then(data => {
+                setUserSpot(data.userSpot);
+                setUserAssignment(data.userAssignment);
+                setUnreadNotifications(data.unreadNotifications);
+                setVotingProjects(data.votingProjects);
+                setRecentProjects(data.recentProjects);
+                setLoading(false);
+            });
         }
     }, [user]);
 
 
-    if (!user) return null;
+    if (!user || loading) return (
+        <div className="flex h-screen items-center justify-center">
+            <div className="h-16 w-16 animate-spin rounded-full border-4 border-solid border-primary border-t-transparent"></div>
+        </div>
+    );
 
     return (
         <div className="space-y-6">
@@ -117,7 +123,7 @@ export default function ResidentDashboardPage() {
                            </Button>
                         </div>
                     )) : (
-                        <p className="text-muted-foreground text-center py-4">No hay proyectos recientes.</p>
+                        <p className="text-muted-foreground text-center py-4">No hay proyectos recientes para mostrar.</p>
                     )}
                 </CardContent>
             </Card>

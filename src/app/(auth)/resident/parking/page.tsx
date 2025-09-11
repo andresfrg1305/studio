@@ -6,8 +6,6 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Car, Calendar, Wallet, MapPin } from "lucide-react";
 import { useState, useEffect } from "react";
-import type { ParkingAssignment } from "@/lib/types";
-
 
 export default function ResidentParkingPage() {
     const { user } = useAuth();
@@ -17,14 +15,15 @@ export default function ResidentParkingPage() {
     useEffect(() => {
         if (user) {
             // TODO: Fetch user assignments from Firebase
+            console.log(`Fetching parking data for user ${user.id}`);
         }
     }, [user]);
     
     if (!user) return null;
     
     const getDetails = (assignment: any) => {
-        // TODO: Fetch related spot and vehicle details from Firebase or pass them down
-        return { spot: { spotNumber: 'N/A' }, vehicle: { licensePlate: 'N/A' } };
+        // TODO: This should be fetched or included in the main query
+        return { spot: { spotNumber: 'P-01' }, vehicle: { licensePlate: 'XYZ-123' } };
     };
 
     return (

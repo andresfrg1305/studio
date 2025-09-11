@@ -15,16 +15,28 @@ export default function ProjectDetailsPage() {
     const router = useRouter();
     const projectId = params.id as string;
 
-    // Data should be fetched from a server action based on projectId
+    // Data will be fetched from a server action based on projectId
     const [project, setProject] = useState<CommunityProject | null>(null);
     const [quotes, setQuotes] = useState<ProjectQuote[]>([]);
     const [votes, setVotes] = useState<ProjectVote[]>([]);
     const [author, setAuthor] = useState<Profile | null>(null);
+    const [loading, setLoading] = useState(true);
+
 
     useEffect(() => {
       // TODO: Fetch project, quotes, votes, and author from Firebase
       // For now, this component will show a "not found" state.
+      setLoading(false);
     }, [projectId]);
+
+    if (loading) {
+         return (
+            <div className="flex flex-col items-center justify-center text-center h-full">
+                 <div className="h-16 w-16 animate-spin rounded-full border-4 border-solid border-primary border-t-transparent"></div>
+                 <p className="text-muted-foreground mt-4">Cargando datos del proyecto...</p>
+            </div>
+        )
+    }
 
     if (!project) {
         return (
@@ -155,7 +167,7 @@ export default function ProjectDetailsPage() {
                                     <p className="text-xs text-muted-foreground">Presupuesto Estimado</p>
                                 </div>
                             </div>
-                            {project.status === 'voting' && (
+                            {project.status === 'voting' && project.votingDeadline && (
                                 <div className="flex items-center gap-2">
                                     <Calendar className="h-5 w-5 text-muted-foreground" />
                                     <div>

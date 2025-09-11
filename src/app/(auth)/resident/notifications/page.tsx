@@ -18,6 +18,7 @@ export default function ResidentNotificationsPage() {
       if (user) {
         // TODO: Fetch user notifications from Firebase
         // getNotificationsForUser(user.id).then(setUserNotifications);
+        console.log(`Fetching notifications for user ${user.id}`);
       }
     }, [user]);
 
@@ -76,7 +77,7 @@ export default function ResidentNotificationsPage() {
                                 </div>
                             </div>
                         )) : (
-                            <p className="text-center text-muted-foreground py-10">No tienes notificaciones.</p>
+                            <p className="text-center text-muted-foreground py-10">No tienes notificaciones por ahora.</p>
                         )}
                     </div>
                 </CardContent>

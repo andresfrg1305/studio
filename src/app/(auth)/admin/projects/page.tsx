@@ -15,7 +15,7 @@ export default async function ProjectsAdminPage() {
 
     const handleProjectCreated = async () => {
         'use server';
-        // TODO: This should be handled by the form server action
+        // This will be handled by the form server action revalidating the path.
         revalidatePath('/admin/projects');
     };
 

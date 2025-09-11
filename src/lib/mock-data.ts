@@ -1,8 +1,8 @@
 import type { Profile, Vehicle, ParkingSpot, ParkingAssignment, CommunityProject, ProjectQuote, AppNotification, ProjectVote } from './types';
 
 // NOTE: Mock data is no longer used. All data is now fetched from Firebase.
-// The arrays are kept empty to avoid breaking imports throughout the application.
-// This file can be safely removed once all components are refactored.
+// This file is kept to avoid breaking imports, but it should not be used.
+// All arrays are empty.
 
 export const profiles: Profile[] = [];
 export const vehicles: Vehicle[] = [];

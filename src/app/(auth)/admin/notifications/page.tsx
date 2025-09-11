@@ -66,7 +66,7 @@ export default async function NotificationsAdminPage() {
                                     </div>
                                 </div>
                             )) : (
-                                <p className="text-center text-muted-foreground py-10">No se han enviado notificaciones.</p>
+                                <p className="text-center text-muted-foreground py-10">No se han enviado notificaciones. Conecta a Firebase para ver el historial.</p>
                             )}
                         </div>
                     </CardContent>

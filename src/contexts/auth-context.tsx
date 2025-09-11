@@ -12,7 +12,7 @@ import { auth, db } from '@/lib/firebase';
 interface AuthContextType {
   user: Profile | null;
   firebaseUser: FirebaseAuthUser | null;
-  login: (email: string, pass: string) => Promise<{ success: boolean; user?: Profile, error?: string }>;
+  login: (email: string, pass: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
   loading: boolean;
 }
@@ -20,22 +20,16 @@ interface AuthContextType {
 export const AuthContext = createContext<AuthContextType | null>(null);
 
 async function getProfile(uid: string): Promise<Profile | null> {
-    const profileRef = doc(db, "profiles", uid);
     try {
+        const profileRef = doc(db, "profiles", uid);
         const docSnap = await getDoc(profileRef);
         if (docSnap.exists()) {
             const data = docSnap.data();
-            const profile: Profile = {
+            return {
                 id: docSnap.id,
-                email: data.email,
-                fullName: data.fullName,
-                role: data.role,
-                phone: data.phone,
-                interiorNumber: data.interiorNumber,
-                houseNumber: data.houseNumber,
+                ...data,
                 createdAt: (data.createdAt as Timestamp).toDate(),
-            };
-            return profile;
+            } as Profile;
         }
         return null;
     } catch (error) {
@@ -63,44 +57,32 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
       setLoading(false);
     });
-
     return () => unsubscribe();
   }, []);
 
-  const login = async (email: string, pass: string): Promise<{ success: boolean; user?: Profile, error?: string }> => {
+  const login = async (email: string, pass: string): Promise<{ success: boolean; error?: string }> => {
     setLoading(true);
     const normalizedEmail = email.toLowerCase();
     
     try {
-      const userCredential = await signInWithEmailAndPassword(auth, normalizedEmail, pass);
-      const profile = await getProfile(userCredential.user.uid);
-
-      if (!profile) {
-          await signOut(auth);
-          setLoading(false);
-          return { success: false, error: 'Perfil de usuario no encontrado.' };
-      }
-      
-      setUser(profile);
-      setFirebaseUser(userCredential.user);
-      setLoading(false);
-      return { success: true, user: profile };
-
+      await signInWithEmailAndPassword(auth, normalizedEmail, pass);
+      // onAuthStateChanged will handle setting the user and redirecting
+      return { success: true };
     } catch (error: any) {
-        console.error("Firebase Login Error:", error.code, error.message);
-        let errorMessage = 'Ocurrió un error inesperado.';
-        switch (error.code) {
-            case 'auth/user-not-found':
-            case 'auth/wrong-password':
-            case 'auth/invalid-credential':
-                errorMessage = 'El email o la contraseña son incorrectos.';
-                break;
-            case 'auth/too-many-requests':
-                errorMessage = 'Demasiados intentos de inicio de sesión. Inténtalo más tarde.';
-                break;
-        }
-        setLoading(false);
-        return { success: false, error: errorMessage };
+      console.error("Firebase Login Error:", error.code, error.message);
+      let errorMessage = 'Ocurrió un error inesperado.';
+      switch (error.code) {
+        case 'auth/user-not-found':
+        case 'auth/wrong-password':
+        case 'auth/invalid-credential':
+          errorMessage = 'El email o la contraseña son incorrectos.';
+          break;
+        case 'auth/too-many-requests':
+          errorMessage = 'Demasiados intentos de inicio de sesión. Inténtalo más tarde.';
+          break;
+      }
+      setLoading(false);
+      return { success: false, error: errorMessage };
     }
   };
 

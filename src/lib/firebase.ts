@@ -22,7 +22,7 @@ export const db = getFirestore(app);
 if (typeof window === "undefined") {
     const ensureAdminExists = async () => {
         try {
-            console.log("Attempting to ensure admin user exists...");
+            console.log("Ensuring admin user exists...");
             const result = await createResident({
                 email: 'admin@grecoph.com',
                 password: 'GrecophAdmin123!',
@@ -32,11 +32,11 @@ if (typeof window === "undefined") {
                 phone: '0000000000'
             });
             if (result.success) {
-                console.log("Admin user created or already exists.");
-            } else if (result.error !== 'Este email ya está registrado.' && result.error !== 'Esta vivienda ya está registrada.') {
-                console.error("Critical error ensuring admin exists:", result.error);
-            } else {
+                console.log("Admin user creation process successful.");
+            } else if (result.error === 'Este email ya está registrado.') {
                  console.log("Admin user already exists, setup is correct.");
+            } else {
+                 console.error("Critical error ensuring admin exists:", result.error);
             }
         } catch (e) {
             console.error("Exception while ensuring admin exists:", e);

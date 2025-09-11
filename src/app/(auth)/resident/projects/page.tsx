@@ -16,6 +16,7 @@ export default function ResidentProjectsPage() {
     const { toast } = useToast();
     const [projects, setProjects] = useState<CommunityProject[]>([]);
     const [projectData, setProjectData] = useState<any>({}); // To hold quotes and votes
+    const [loading, setLoading] = useState(true);
     
     // Force re-render when a vote is cast
     const [, setForceRender] = useState(0);
@@ -23,6 +24,8 @@ export default function ResidentProjectsPage() {
     useEffect(() => {
         if (user) {
             // TODO: Fetch projects and related data from Firebase
+            console.log(`Fetching projects for user ${user.id}`);
+            setLoading(false);
         }
     }, [user]);
 
@@ -71,6 +74,21 @@ export default function ResidentProjectsPage() {
             description: `Has votado por la cotización de ${providerName}.`,
         });
     };
+
+    if (loading) {
+         return (
+             <div className="space-y-6">
+                <div>
+                    <h1 className="text-3xl font-bold tracking-tight font-headline">Proyectos de la Comunidad</h1>
+                    <p className="text-muted-foreground">Revisa las propuestas, consulta las cotizaciones y participa en las decisiones de tu comunidad.</p>
+                </div>
+                <div className="text-center text-muted-foreground py-10">
+                    <div className="h-8 w-8 animate-spin rounded-full border-4 border-solid border-primary border-t-transparent mx-auto"></div>
+                    <p className="mt-2">Cargando proyectos...</p>
+                </div>
+            </div>
+        )
+    }
 
     if (projects.length === 0) {
         return (
@@ -144,8 +162,8 @@ export default function ResidentProjectsPage() {
                         {userVote && <p className="text-sm text-primary font-medium mt-4">Ya has votado en este proyecto.</p>}
                     </CardContent>
                     <CardFooter className="text-xs text-muted-foreground">
-                        Publicado el {new Date(project.createdAt).toLocaleDateString()}
-                        {project.status === 'voting' && ` - Votación cierra el ${new Date(project.votingDeadline).toLocaleDateString()}`}
+                        {project.createdAt && `Publicado el ${new Date(project.createdAt).toLocaleDateString()}`}
+                        {project.status === 'voting' && project.votingDeadline && ` - Votación cierra el ${new Date(project.votingDeadline).toLocaleDateString()}`}
                     </CardFooter>
                 </Card>
                 )
