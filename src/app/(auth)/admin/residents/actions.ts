@@ -1,7 +1,7 @@
+
 "use server";
 
 import { collection, getDocs, addDoc, query, where, Timestamp, doc, writeBatch } from 'firebase/firestore';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { db, auth as serverAuth } from '@/lib/firebase/server'; // Use server-side admin SDK
 import type { Profile, Vehicle } from '@/lib/types';
 import type { ResidentData } from './_components/client';
@@ -48,15 +48,12 @@ export async function getResidents(): Promise<ResidentData[]> {
 
   } catch (error) {
     console.error("Error fetching residents:", error);
-    // Return empty array or throw a more specific error for the UI
     return [];
   }
 }
 
 export async function createResident(data: ResidentFormValues): Promise<{ success: boolean, error?: string }> {
   try {
-    const batch = writeBatch(db);
-
     // --- Validation Phase ---
     // 1. Check for duplicate house number in 'profiles' collection
     const houseQuery = query(collection(db, 'profiles'), where('houseNumber', '==', data.houseNumber));
@@ -86,6 +83,8 @@ export async function createResident(data: ResidentFormValues): Promise<{ succes
     }
 
     // --- Creation Phase ---
+    const userRole = data.email === 'admin@grecoph.com' ? 'admin' : 'resident';
+
     // 1. Create user in Firebase Authentication
     const userRecord = await serverAuth.createUser({
         email: data.email,
@@ -96,7 +95,9 @@ export async function createResident(data: ResidentFormValues): Promise<{ succes
     const uid = userRecord.uid;
 
     // 2. Set custom claims for user role
-    await serverAuth.setCustomUserClaims(uid, { role: 'resident' });
+    await serverAuth.setCustomUserClaims(uid, { role: userRole });
+
+    const batch = writeBatch(db);
 
     // 3. Create resident profile document in Firestore, using the UID as document ID
     const newResidentRef = doc(db, 'profiles', uid);
@@ -106,7 +107,7 @@ export async function createResident(data: ResidentFormValues): Promise<{ succes
       phone: data.phone,
       houseNumber: data.houseNumber,
       interiorNumber: data.interiorNumber,
-      role: 'resident',
+      role: userRole,
       createdAt: Timestamp.now(),
     });
 
