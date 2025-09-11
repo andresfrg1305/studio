@@ -96,34 +96,33 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setLoading(true);
     try {
       await signInWithEmailAndPassword(auth, email, pass);
-      // onAuthStateChanged will handle setting the user state
-      // The user object is available in the useEffect hook after this promise resolves.
+      // onAuthStateChanged handles setting user state
       setLoading(false);
       return { success: true };
     } catch (error: any) {
-      // If user does not exist AND it's the admin email, try to create it as the first admin.
       if (['auth/user-not-found', 'auth/invalid-credential'].includes(error.code) && email.toLowerCase() === 'admin@grecoph.com') {
-         try {
-            const adminQuery = query(collection(db, "profiles"), where("role", "==", "admin"), limit(1));
-            const adminSnapshot = await getDocs(adminQuery);
-            
-            // Only proceed if no admin user exists in the database
-            if (adminSnapshot.empty) {
-                // This will trigger the onAuthStateChanged listener, which will create the profile
-                await createUserWithEmailAndPassword(auth, email, pass);
-                setLoading(false);
-                return { success: true };
-            }
-         } catch (creationError: any) {
-             console.error("Admin Creation Error:", creationError);
-             setLoading(false);
-             return { success: false, error: "Error al crear la cuenta de administrador." };
-         }
+        // Special case: First admin creation
+        try {
+          const adminQuery = query(collection(db, 'profiles'), where('role', '==', 'admin'), limit(1));
+          const adminSnapshot = await getDocs(adminQuery);
+          if (adminSnapshot.empty) {
+            // No admin exists, create one
+            await createUserWithEmailAndPassword(auth, email, pass);
+            // onAuthStateChanged will handle the rest
+            setLoading(false);
+            return { success: true };
+          }
+        } catch (creationError) {
+          console.error("Admin Creation Error:", creationError);
+          setLoading(false);
+          return { success: false, error: 'Error al crear la cuenta de administrador.' };
+        }
       }
 
+      // Handle general login errors
       console.error("Firebase Login Error:", error.code, error.message);
       setLoading(false);
-      let errorMessage = "Ocurrió un error inesperado.";
+      let errorMessage = 'Ocurrió un error inesperado.';
       switch (error.code) {
         case 'auth/user-not-found':
         case 'auth/wrong-password':
