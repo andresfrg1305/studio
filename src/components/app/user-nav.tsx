@@ -11,11 +11,19 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useAuth } from "@/hooks/use-auth";
 import { CreditCard, LogOut, Settings, User } from "lucide-react";
+import type { Profile } from "@/lib/types";
 
-export function UserNav() {
-  const { user, logout } = useAuth();
+interface UserNavProps {
+    user: Profile | null;
+}
+
+export function UserNav({ user }: UserNavProps) {
+  const handleLogout = () => {
+    // In a real app, this would call a logout function.
+    // For now, it just navigates to the landing page.
+    window.location.href = '/';
+  };
 
   if (!user) {
     return null;
@@ -64,7 +72,7 @@ export function UserNav() {
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={logout}>
+        <DropdownMenuItem onClick={handleLogout}>
           <LogOut className="mr-2 h-4 w-4" />
           <span>Cerrar Sesión</span>
         </DropdownMenuItem>

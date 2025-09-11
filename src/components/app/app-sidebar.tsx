@@ -2,9 +2,8 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Car, GanttChartSquare, Users, Bell, LogOut, Settings } from 'lucide-react';
+import { LayoutDashboard, Car, GanttChartSquare, Users, Bell, LogOut, Settings, Tv } from 'lucide-react';
 import type { Profile } from '@/lib/types';
-import { useAuth } from '@/hooks/use-auth';
 import { Button } from '../ui/button';
 import { GrecophIcon } from './grecoph-icon';
 
@@ -29,8 +28,15 @@ const residentNavItems = [
 
 export function AppSidebar({ user }: AppSidebarProps) {
   const pathname = usePathname();
-  const { logout } = useAuth();
   const navItems = user.role === 'admin' ? adminNavItems : residentNavItems;
+  const oppositeRole = user.role === 'admin' ? 'resident' : 'admin';
+  const oppositeDashboard = `/${oppositeRole}/dashboard`;
+
+  const handleLogout = () => {
+    // In a real app, this would call a logout function.
+    // For now, it just navigates to the landing page.
+    window.location.href = '/';
+  };
 
   return (
     <div className="hidden border-r bg-card md:block">
@@ -60,6 +66,13 @@ export function AppSidebar({ user }: AppSidebarProps) {
         <div className="mt-auto p-4">
             <div className="border-t pt-4">
                 <Link
+                    href={oppositeDashboard}
+                    className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary"
+                    >
+                    <Tv className="h-4 w-4" />
+                    Ver como {oppositeRole}
+                </Link>
+                <Link
                     href="#"
                     className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary"
                     >
@@ -68,7 +81,7 @@ export function AppSidebar({ user }: AppSidebarProps) {
                 </Link>
                 <Button
                     variant="ghost"
-                    onClick={logout}
+                    onClick={handleLogout}
                     className="flex w-full items-center justify-start gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary"
                     >
                     <LogOut className="h-4 w-4" />

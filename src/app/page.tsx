@@ -34,7 +34,7 @@ export default function Home() {
             Contacto
           </Link>
           <Button asChild>
-            <Link href="/login">Iniciar Sesión</Link>
+            <Link href="/admin/dashboard">Ir al Portal</Link>
           </Button>
         </nav>
       </header>
@@ -54,7 +54,7 @@ export default function Home() {
                 </div>
                 <div className="flex flex-col gap-2 min-[400px]:flex-row">
                   <Button asChild size="lg">
-                    <Link href="/login">Accede a tu portal</Link>
+                    <Link href="/admin/dashboard">Accede a tu portal</Link>
                   </Button>
                 </div>
               </div>

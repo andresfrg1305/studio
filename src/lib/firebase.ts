@@ -2,7 +2,6 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
-import { createResident } from "@/app/(auth)/admin/residents/actions";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -13,32 +12,17 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
-export const auth = getAuth(app);
-export const db = getFirestore(app);
+// This file is not intended for use in a mock-data environment.
+// Initialize Firebase for when it's re-enabled.
+let app;
+let auth;
+let db;
 
-// This is a one-time function to ensure the admin user exists.
-// It will only run on the server when the application initializes.
-if (typeof window === "undefined") {
-    const ensureAdminExists = async () => {
-        try {
-            console.log("Ensuring admin user exists...");
-            const result = await createResident({
-                email: 'admin@grecoph.com',
-                password: 'GrecophAdmin123!',
-                fullName: 'Administrador Principal',
-                houseNumber: 'N/A',
-                interiorNumber: 0,
-                phone: '0000000000'
-            });
-            if (result.success) {
-                console.log("Admin user creation process successful or user already exists.");
-            } else {
-                 console.error("Critical error ensuring admin exists:", result.error);
-            }
-        } catch (e) {
-            console.error("Exception while ensuring admin exists:", e);
-        }
-    };
-    ensureAdminExists();
+if (firebaseConfig.apiKey) {
+    app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
+    auth = getAuth(app);
+    db = getFirestore(app);
 }
+
+
+export { auth, db };
