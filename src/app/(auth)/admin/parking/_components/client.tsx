@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import type { Profile } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -8,7 +8,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { ChevronDown, FileDown } from 'lucide-react';
-import { Skeleton } from '@/components/ui/skeleton';
 import { parkingAssignments, vehicles, parkingSpots, profiles } from '@/lib/mock-data';
 import { AssignmentForm } from './assignment-form';
 import type { ParkingAssignment } from '@/lib/types';
@@ -35,9 +34,12 @@ interface jsPDFWithAutoTable extends jsPDF {
   autoTable: (options: any) => jsPDF;
 }
 
-export function ParkingClient() {
-  const [data, setData] = useState<AssignmentData[]>([]);
-  const [loading, setLoading] = useState(true);
+interface ParkingClientProps {
+    initialData: AssignmentData[];
+}
+
+export function ParkingClient({ initialData }: ParkingClientProps) {
+  const [data, setData] = useState<AssignmentData[]>(initialData);
   const [filter, setFilter] = useState('');
   const [visibleColumns, setVisibleColumns] = useState({
     userHouse: true,
@@ -49,11 +51,8 @@ export function ParkingClient() {
     paymentStatus: true,
   });
   
-  const fetchParkingData = async () => {
-      setLoading(true);
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 500));
-
+  // This function is now used to refresh data after an action.
+  const fetchParkingData = () => {
       const assignments = parkingAssignments.map(assignment => {
           const user = profiles.find(p => p.id === assignment.userId);
           const vehicle = vehicles.find(v => v.id === assignment.vehicleId);
@@ -67,28 +66,26 @@ export function ParkingClient() {
           };
       });
       setData(assignments.sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime()));
-      setLoading(false);
   }
   
-  useEffect(() => {
-    fetchParkingData();
-  }, []);
-
   const handleAssignmentCreated = (newAssignment: ParkingAssignment) => {
-    // This is a mock update. In a real app, you'd re-fetch or update the state more robustly.
     parkingAssignments.unshift(newAssignment);
     const spot = parkingSpots.find(s => s.id === newAssignment.parkingSpotId);
     if (spot) {
       spot.status = 'occupied';
     }
+    // Re-fetch data to update the table
     fetchParkingData();
   };
 
-  const filteredData = data.filter(item =>
-    item.userName.toLowerCase().includes(filter.toLowerCase()) ||
-    item.userHouse.toLowerCase().includes(filter.toLowerCase()) ||
-    item.vehiclePlate.toLowerCase().includes(filter.toLowerCase()) ||
-    item.spotNumber.toLowerCase().includes(filter.toLowerCase())
+  const filteredData = useMemo(() => 
+    data.filter(item =>
+        item.userName.toLowerCase().includes(filter.toLowerCase()) ||
+        item.userHouse.toLowerCase().includes(filter.toLowerCase()) ||
+        item.vehiclePlate.toLowerCase().includes(filter.toLowerCase()) ||
+        item.spotNumber.toLowerCase().includes(filter.toLowerCase())
+    ),
+    [data, filter]
   );
   
   const handleExportPDF = () => {
@@ -134,26 +131,6 @@ export function ParkingClient() {
     XLSX.utils.book_append_sheet(workbook, worksheet, "Asignaciones");
     XLSX.writeFile(workbook, "reporte_parqueaderos.xlsx");
   };
-
-
-  if (loading) {
-    return (
-        <div className="bg-card p-4 rounded-lg shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-                <Skeleton className="h-10 w-1/3" />
-                <div className="flex gap-2">
-                    <Skeleton className="h-10 w-24" />
-                    <Skeleton className="h-10 w-32" />
-                    <Skeleton className="h-10 w-32" />
-                    <Skeleton className="h-10 w-48" />
-                </div>
-            </div>
-            <div className="rounded-md border">
-                <Skeleton className="h-96 w-full" />
-            </div>
-        </div>
-    );
-  }
 
   const paymentStatusVariant = {
     paid: 'default',

@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { profiles, vehicles as mockVehicles } from '@/lib/mock-data';
 import type { Profile } from '@/lib/types';
 import { Input } from '@/components/ui/input';
@@ -15,7 +14,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Skeleton } from '@/components/ui/skeleton';
 import { ResidentForm } from './resident-form';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
@@ -37,17 +35,18 @@ interface jsPDFWithAutoTable extends jsPDF {
   autoTable: (options: any) => jsPDF;
 }
 
-export function ResidentsClient() {
-  const [data, setData] = useState<ResidentData[]>([]);
-  const [loading, setLoading] = useState(true);
+interface ResidentsClientProps {
+    initialData: ResidentData[];
+}
+
+export function ResidentsClient({ initialData }: ResidentsClientProps) {
+  const [data, setData] = useState<ResidentData[]>(initialData);
   const [filter, setFilter] = useState('');
 
-  const fetchResidents = async () => {
-    setLoading(true);
-    await new Promise(resolve => setTimeout(resolve, 500)); 
-    
+  const fetchResidents = () => {
+    // This function now refreshes the data from the mock source
+    // In a real app, this would re-fetch from the database
     const residentsData = profiles.filter(p => p.role === 'resident');
-
     const formattedResidents = residentsData.map(resident => {
         const residentVehicles = mockVehicles.filter(v => v.userId === resident.id);
         return {
@@ -56,27 +55,19 @@ export function ResidentsClient() {
           vehicles: residentVehicles.map(v => v.licensePlate).join(', '),
         };
     });
-    
     setData(formattedResidents.sort((a, b) => a.fullName.localeCompare(b.fullName)));
-    setLoading(false);
   };
-  
-  useEffect(() => {
-    fetchResidents();
-  }, []);
 
   const handleResidentCreated = (newResident: Profile) => {
-    // No longer pushing to profiles here, as the form does it.
-    // Just re-fetch the formatted data.
     fetchResidents();
   };
 
-  const filteredData = data.filter(item =>
+  const filteredData = useMemo(() => data.filter(item =>
     item.fullName.toLowerCase().includes(filter.toLowerCase()) ||
     item.email.toLowerCase().includes(filter.toLowerCase()) ||
     item.houseNumber.toLowerCase().includes(filter.toLowerCase()) ||
     item.vehicles.toLowerCase().includes(filter.toLowerCase())
-  );
+  ), [data, filter]);
 
   const handleExportPDF = () => {
     const doc = new jsPDF() as jsPDFWithAutoTable;
@@ -117,23 +108,6 @@ export function ResidentsClient() {
     XLSX.utils.book_append_sheet(workbook, worksheet, "Residentes");
     XLSX.writeFile(workbook, "reporte_residentes.xlsx");
   };
-
-  if (loading) {
-    return (
-      <div className="bg-card p-4 rounded-lg shadow-sm">
-          <div className="flex items-center justify-between mb-4">
-              <Skeleton className="h-10 w-1/3" />
-              <div className="flex gap-2">
-                <Skeleton className="h-10 w-28" />
-                <Skeleton className="h-10 w-40" />
-              </div>
-          </div>
-          <div className="rounded-md border">
-              <Skeleton className="h-96 w-full" />
-          </div>
-      </div>
-    );
-  }
 
   return (
     <div className="bg-card p-4 rounded-lg shadow-sm">
@@ -211,5 +185,3 @@ export function ResidentsClient() {
     </div>
   );
 }
-
-    
