@@ -19,14 +19,24 @@ export default function LoginPage() {
           <p className="text-muted-foreground">Ingresa tus credenciales para acceder a tu portal.</p>
         </div>
         <LoginForm />
-         <p className="px-8 text-center text-sm text-muted-foreground">
-            <Link
-              href="#"
-              className="underline underline-offset-4 hover:text-primary"
-            >
-              ¿No tienes una cuenta? Contacta al administrador
-            </Link>
-          </p>
+         <div className="px-8 text-center text-sm text-muted-foreground space-y-2">
+            <p>
+                <Link
+                href="/register"
+                className="underline underline-offset-4 hover:text-primary font-bold text-base"
+                >
+                Crear Cuenta de Administrador (Temporal)
+                </Link>
+            </p>
+            <p>
+                <Link
+                href="#"
+                className="underline underline-offset-4 hover:text-primary"
+                >
+                ¿No tienes una cuenta? Contacta al administrador
+                </Link>
+            </p>
+          </div>
       </div>
     </div>
   );
