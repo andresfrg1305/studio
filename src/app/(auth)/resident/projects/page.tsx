@@ -1,15 +1,22 @@
 "use client";
 
+import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { communityProjects, projectQuotes, projectVotes } from "@/lib/mock-data";
+import type { ProjectVote } from '@/lib/types';
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { FileText, Vote, BarChart } from "lucide-react";
+import { FileText, Vote } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { useAuth } from "@/hooks/use-auth";
+import { useToast } from '@/hooks/use-toast';
+import Link from 'next/link';
 
 export default function ResidentProjectsPage() {
     const { user } = useAuth();
+    const { toast } = useToast();
+    // Force re-render when a vote is cast
+    const [, setForceRender] = useState(0);
 
     const statusVariant = {
         proposal: 'secondary',
@@ -23,6 +30,26 @@ export default function ResidentProjectsPage() {
         voting: 'En Votación',
         approved: 'Aprobado',
         rejected: 'Rechazado',
+    };
+    
+    const handleVote = (projectId: string, quoteId: string, providerName: string) => {
+        if (!user) return;
+
+        const newVote: ProjectVote = {
+            id: `vote-${Date.now()}`,
+            projectId,
+            userId: user.id,
+            voteChoice: quoteId,
+            createdAt: new Date(),
+        };
+
+        projectVotes.push(newVote);
+        setForceRender(Math.random()); // Trigger a re-render to update UI
+
+        toast({
+            title: "Voto Registrado",
+            description: `Has votado por la cotización de ${providerName}.`,
+        });
     };
 
     return (
@@ -61,8 +88,12 @@ export default function ResidentProjectsPage() {
                                     <div className="flex justify-between items-center">
                                         <div className="font-medium">{quote.providerName} - ${quote.amount.toLocaleString('es-CO')}</div>
                                         <div className="flex gap-2">
-                                            <Button variant="ghost" size="sm"><FileText className="mr-2 h-4 w-4"/>Ver PDF</Button>
-                                            <Button size="sm" disabled={!!userVote}>
+                                            <Button variant="ghost" size="sm" asChild>
+                                                <Link href={quote.fileUrl} target="_blank">
+                                                    <FileText className="mr-2 h-4 w-4"/>Ver PDF
+                                                </Link>
+                                            </Button>
+                                            <Button size="sm" disabled={!!userVote} onClick={() => handleVote(project.id, quote.id, quote.providerName)}>
                                                 <Vote className="mr-2 h-4 w-4"/>Votar
                                             </Button>
                                         </div>
@@ -74,7 +105,7 @@ export default function ResidentProjectsPage() {
                             })}
                         </div>
                         )}
-                        {userVote && <p className="text-sm text-primary font-medium">Ya has votado en este proyecto.</p>}
+                        {userVote && <p className="text-sm text-primary font-medium mt-4">Ya has votado en este proyecto.</p>}
                     </CardContent>
                     <CardFooter className="text-xs text-muted-foreground">
                         Publicado el {project.createdAt.toLocaleDateString()}
