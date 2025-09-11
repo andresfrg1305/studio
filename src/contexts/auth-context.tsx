@@ -55,12 +55,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             let profile = await getProfile(fbUser.uid);
 
             // If profile doesn't exist, check if we need to create an admin
-            if (!profile && fbUser.email === 'admin@grecoph.com') {
+            if (!profile && (fbUser.email === 'admin@grecoph.com' || fbUser.email === 'admin@greshop.com')) {
                 const adminQuery = query(collection(db, "profiles"), where("role", "==", "admin"), limit(1));
                 const adminSnapshot = await getDocs(adminQuery);
+                const adminExists = adminSnapshot.docs.some(doc => doc.id !== fbUser.uid);
                 
-                // Only create a new profile if no other admin exists
-                if (adminSnapshot.empty) {
+                // Only create a new profile if no OTHER admin exists
+                if (!adminExists) {
                     const newAdminProfile: Omit<Profile, 'id'> = {
                         email: fbUser.email!,
                         fullName: "Administrador Principal",
@@ -94,27 +95,28 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const login = async (email: string, pass: string): Promise<{ success: boolean; user?: Profile; error?: string }> => {
     setLoading(true);
+    const normalizedEmail = email.toLowerCase();
+    
     // Special case for the first admin login.
-    if (email.toLowerCase() === 'admin@greshop.com' || email.toLowerCase() === 'admin@grecoph.com') {
+    if (normalizedEmail === 'admin@grecoph.com' || normalizedEmail === 'admin@greshop.com') {
         try {
             const adminQuery = query(collection(db, 'profiles'), where('role', '==', 'admin'));
             const adminSnapshot = await getDocs(adminQuery);
 
             if (adminSnapshot.empty) {
-                // If no admin exists, we try to create one.
+                // If no admin exists in DB, we try to create an auth account.
                 try {
-                    await createUserWithEmailAndPassword(auth, email, pass);
-                    // The onAuthStateChanged listener will handle the rest.
+                    await createUserWithEmailAndPassword(auth, normalizedEmail, pass);
+                    // The onAuthStateChanged listener will handle creating the DB profile and logging in.
                     return { success: true };
                 } catch (creationError: any) {
-                    if (creationError.code === 'auth/email-already-exists') {
-                        // Admin auth account exists, but maybe not in DB. We can proceed to login.
-                    } else {
-                        // Another error during creation
+                    if (creationError.code !== 'auth/email-already-exists') {
+                        // A real error happened during creation.
                         console.error("Admin Creation Error:", creationError);
                         setLoading(false);
                         return { success: false, error: 'Error al crear la cuenta de administrador.' };
                     }
+                    // If it already exists, we fall through to the standard login below.
                 }
             }
         } catch (dbError) {
@@ -126,7 +128,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     // Standard login for all users.
     try {
-        await signInWithEmailAndPassword(auth, email, pass);
+        await signInWithEmailAndPassword(auth, normalizedEmail, pass);
         // onAuthStateChanged will handle setting the user state and loading state.
         return { success: true };
     } catch (error: any) {
