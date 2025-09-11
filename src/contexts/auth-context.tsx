@@ -13,7 +13,7 @@ import { auth, db } from '@/lib/firebase';
 interface AuthContextType {
   user: Profile | null;
   firebaseUser: FirebaseAuthUser | null;
-  login: (email: string, pass: string) => Promise<{ success: boolean; error?: string }>;
+  login: (email: string, pass: string) => Promise<{ success: boolean; user?: Profile, error?: string }>;
   logout: () => void;
   loading: boolean;
 }
@@ -53,6 +53,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
+      setLoading(true);
       if (fbUser) {
         setFirebaseUser(fbUser);
         const profile = await getProfile(fbUser.uid);
@@ -67,15 +68,24 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => unsubscribe();
   }, []);
 
-  const login = async (email: string, pass: string): Promise<{ success: boolean; error?: string }> => {
+  const login = async (email: string, pass: string): Promise<{ success: boolean; user?: Profile, error?: string }> => {
     setLoading(true);
     const normalizedEmail = email.toLowerCase();
     
     try {
-        await signInWithEmailAndPassword(auth, normalizedEmail, pass);
-        // onAuthStateChanged will handle setting the user state and loading.
-        // We just return success and let the listener do the work.
-        return { success: true };
+      const userCredential = await signInWithEmailAndPassword(auth, normalizedEmail, pass);
+      const profile = await getProfile(userCredential.user.uid);
+
+      if (!profile) {
+          await signOut(auth);
+          setLoading(false);
+          return { success: false, error: 'Perfil de usuario no encontrado.' };
+      }
+      
+      setUser(profile);
+      setLoading(false);
+      return { success: true, user: profile };
+
     } catch (error: any) {
         console.error("Firebase Login Error:", error.code, error.message);
         let errorMessage = 'Ocurrió un error inesperado.';
