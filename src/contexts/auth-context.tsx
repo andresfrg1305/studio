@@ -2,8 +2,8 @@
 
 import React, { createContext, useState, useEffect, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User as FirebaseAuthUser } from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, type User as FirebaseAuthUser } from "firebase/auth";
+import { doc, getDoc, setDoc, collection, query, where, getDocs, limit } from "firebase/firestore";
 
 import type { Profile } from '@/lib/types';
 import { auth, db } from '@/lib/firebase';
@@ -19,6 +19,38 @@ interface AuthContextType {
 
 export const AuthContext = createContext<AuthContextType | null>(null);
 
+async function promoteToAdminIfNeeded(uid: string, email: string): Promise<Profile> {
+    const adminQuery = query(collection(db, "profiles"), where("role", "==", "admin"), limit(1));
+    const adminSnapshot = await getDocs(adminQuery);
+    const profileRef = doc(db, "profiles", uid);
+
+    if (adminSnapshot.empty) {
+        // No admins exist, promote this user
+        const newAdminProfile: Profile = {
+            id: uid,
+            email: email,
+            fullName: "Administrador Principal",
+            role: 'admin',
+            phone: '0000000000',
+            interiorNumber: 0,
+            houseNumber: "N/A",
+            createdAt: new Date(),
+        };
+        await setDoc(profileRef, newAdminProfile);
+        return newAdminProfile;
+    } else {
+        // Admin exists, just fetch the user's profile
+        const docSnap = await getDoc(profileRef);
+        if (docSnap.exists()) {
+          return { id: docSnap.id, ...docSnap.data() } as Profile;
+        } else {
+          // This case is unlikely if an admin already exists, but handle it.
+          throw new Error("No se encontró un perfil para este usuario.");
+        }
+    }
+}
+
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<Profile | null>(null);
   const [firebaseUser, setFirebaseUser] = useState<FirebaseAuthUser | null>(null);
@@ -29,16 +61,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
       if (fbUser) {
         setFirebaseUser(fbUser);
-        // Fetch user profile from Firestore
-        const docRef = doc(db, "profiles", fbUser.uid);
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-          const profileData = { id: docSnap.id, ...docSnap.data() } as Profile;
-          setUser(profileData);
-        } else {
-          // Profile doesn't exist, log them out.
-          await signOut(auth);
-          setUser(null);
+        try {
+            const profileData = await promoteToAdminIfNeeded(fbUser.uid, fbUser.email!);
+            setUser(profileData);
+        } catch (error) {
+            console.error("Error fetching profile:", error);
+            await signOut(auth);
+            setUser(null);
         }
       } else {
         setFirebaseUser(null);
@@ -54,22 +83,28 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setLoading(true);
     try {
       const userCredential = await signInWithEmailAndPassword(auth, email, pass);
-      const fbUser = userCredential.user;
-
-      const docRef = doc(db, "profiles", fbUser.uid);
-      const docSnap = await getDoc(docRef);
-
-      if (docSnap.exists()) {
-        const profileData = { id: docSnap.id, ...docSnap.data() } as Profile;
-        setUser(profileData);
-        setLoading(false);
-        return { success: true, user: profileData };
-      } else {
-        await signOut(auth);
-        setLoading(false);
-        return { success: false, error: "No se encontró un perfil para este usuario." };
-      }
+      // onAuthStateChanged will handle setting the user
+      setLoading(false);
+      return { success: true };
     } catch (error: any) {
+      // If user does not exist and it's the admin email, try to create it
+      if (error.code === 'auth/user-not-found' && email.toLowerCase() === 'admin@grecoph.com') {
+         try {
+            const adminQuery = query(collection(db, "profiles"), where("role", "==", "admin"), limit(1));
+            const adminSnapshot = await getDocs(adminQuery);
+            if (adminSnapshot.empty) {
+                const newUserCredential = await createUserWithEmailAndPassword(auth, email, pass);
+                // onAuthStateChanged will handle the rest
+                setLoading(false);
+                return { success: true };
+            }
+         } catch (creationError: any) {
+             console.error("Admin Creation Error:", creationError);
+             setLoading(false);
+             return { success: false, error: "Error al crear la cuenta de administrador." };
+         }
+      }
+
       console.error("Firebase Login Error:", error.code, error.message);
       setLoading(false);
       let errorMessage = "Ocurrió un error inesperado.";
