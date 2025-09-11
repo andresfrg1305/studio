@@ -9,7 +9,6 @@ import { doc, getDoc, Timestamp } from "firebase/firestore";
 import type { Profile } from '@/lib/types';
 import { auth, db } from '@/lib/firebase';
 
-
 interface AuthContextType {
   user: Profile | null;
   firebaseUser: FirebaseAuthUser | null;
@@ -83,6 +82,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
       
       setUser(profile);
+      setFirebaseUser(userCredential.user);
       setLoading(false);
       return { success: true, user: profile };
 
