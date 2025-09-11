@@ -55,7 +55,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             let profile = await getProfile(fbUser.uid);
 
             // If profile doesn't exist, check if we need to create an admin
-            if (!profile) {
+            if (!profile && fbUser.email === 'admin@grecoph.com') {
                 const adminQuery = query(collection(db, "profiles"), where("role", "==", "admin"), limit(1));
                 const adminSnapshot = await getDocs(adminQuery);
                 
@@ -94,46 +94,56 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const login = async (email: string, pass: string): Promise<{ success: boolean; user?: Profile; error?: string }> => {
     setLoading(true);
-    try {
-      await signInWithEmailAndPassword(auth, email, pass);
-      // onAuthStateChanged handles setting user state
-      setLoading(false);
-      return { success: true };
-    } catch (error: any) {
-      if (['auth/user-not-found', 'auth/invalid-credential'].includes(error.code) && email.toLowerCase() === 'admin@grecoph.com') {
-        // Special case: First admin creation
+    // Special case for the first admin login.
+    if (email.toLowerCase() === 'admin@greshop.com' || email.toLowerCase() === 'admin@grecoph.com') {
         try {
-          const adminQuery = query(collection(db, 'profiles'), where('role', '==', 'admin'), limit(1));
-          const adminSnapshot = await getDocs(adminQuery);
-          if (adminSnapshot.empty) {
-            // No admin exists, create one
-            await createUserWithEmailAndPassword(auth, email, pass);
-            // onAuthStateChanged will handle the rest
-            setLoading(false);
-            return { success: true };
-          }
-        } catch (creationError) {
-          console.error("Admin Creation Error:", creationError);
-          setLoading(false);
-          return { success: false, error: 'Error al crear la cuenta de administrador.' };
-        }
-      }
+            const adminQuery = query(collection(db, 'profiles'), where('role', '==', 'admin'));
+            const adminSnapshot = await getDocs(adminQuery);
 
-      // Handle general login errors
-      console.error("Firebase Login Error:", error.code, error.message);
-      setLoading(false);
-      let errorMessage = 'Ocurrió un error inesperado.';
-      switch (error.code) {
-        case 'auth/user-not-found':
-        case 'auth/wrong-password':
-        case 'auth/invalid-credential':
-          errorMessage = 'El email o la contraseña son incorrectos.';
-          break;
-        case 'auth/too-many-requests':
-          errorMessage = 'Demasiados intentos de inicio de sesión. Inténtalo más tarde.';
-          break;
-      }
-      return { success: false, error: errorMessage };
+            if (adminSnapshot.empty) {
+                // If no admin exists, we try to create one.
+                try {
+                    await createUserWithEmailAndPassword(auth, email, pass);
+                    // The onAuthStateChanged listener will handle the rest.
+                    return { success: true };
+                } catch (creationError: any) {
+                    if (creationError.code === 'auth/email-already-exists') {
+                        // Admin auth account exists, but maybe not in DB. We can proceed to login.
+                    } else {
+                        // Another error during creation
+                        console.error("Admin Creation Error:", creationError);
+                        setLoading(false);
+                        return { success: false, error: 'Error al crear la cuenta de administrador.' };
+                    }
+                }
+            }
+        } catch (dbError) {
+            console.error("Error checking for admin in DB:", dbError);
+            setLoading(false);
+            return { success: false, error: 'Error al verificar la base de datos.' };
+        }
+    }
+
+    // Standard login for all users.
+    try {
+        await signInWithEmailAndPassword(auth, email, pass);
+        // onAuthStateChanged will handle setting the user state and loading state.
+        return { success: true };
+    } catch (error: any) {
+        console.error("Firebase Login Error:", error.code, error.message);
+        let errorMessage = 'Ocurrió un error inesperado.';
+        switch (error.code) {
+            case 'auth/user-not-found':
+            case 'auth/wrong-password':
+            case 'auth/invalid-credential':
+                errorMessage = 'El email o la contraseña son incorrectos.';
+                break;
+            case 'auth/too-many-requests':
+                errorMessage = 'Demasiados intentos de inicio de sesión. Inténtalo más tarde.';
+                break;
+        }
+        setLoading(false);
+        return { success: false, error: errorMessage };
     }
   };
 
