@@ -69,42 +69,40 @@ export function NotificationForm() {
   };
 
   return (
-    <>
+    <Card>
       <form onSubmit={form.handleSubmit(onSubmit)}>
-        <Card>
-          <CardContent className="space-y-4 pt-6">
-            <div>
-              <Label htmlFor="recipient">Destinatario</Label>
-              <Select onValueChange={(value) => form.setValue('recipient', value)} defaultValue="all">
-                <SelectTrigger id="recipient">
-                  <SelectValue placeholder="Seleccionar destinatario" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todos los Residentes</SelectItem>
-                  <SelectItem value="group-1">Interior 1-4</SelectItem>
-                  <SelectItem value="group-2">Interior 5-8</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label htmlFor="title">Título</Label>
-              <Input id="title" placeholder="Ej: Recordatorio de Pago Administración" {...form.register('title')} />
-              {form.formState.errors.title && <p className="text-sm text-destructive mt-1">{form.formState.errors.title.message}</p>}
-            </div>
-            <div>
-              <Label htmlFor="message">Mensaje</Label>
-              <Textarea id="message" placeholder="Escribe tu mensaje aquí..." {...form.register('message')} />
-              {form.formState.errors.message && <p className="text-sm text-destructive mt-1">{form.formState.errors.message.message}</p>}
-            </div>
-          </CardContent>
-          <CardFooter className="flex justify-end">
-            <Button type="submit" disabled={isLoading}>
-              {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
-              Enviar
-            </Button>
-          </CardFooter>
-        </Card>
+        <CardContent className="space-y-4 pt-6">
+          <div>
+            <Label htmlFor="recipient">Destinatario</Label>
+            <Select onValueChange={(value) => form.setValue('recipient', value)} defaultValue="all">
+              <SelectTrigger id="recipient">
+                <SelectValue placeholder="Seleccionar destinatario" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos los Residentes</SelectItem>
+                <SelectItem value="group-1">Interior 1-4</SelectItem>
+                <SelectItem value="group-2">Interior 5-8</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label htmlFor="title">Título</Label>
+            <Input id="title" placeholder="Ej: Recordatorio de Pago Administración" {...form.register('title')} />
+            {form.formState.errors.title && <p className="text-sm text-destructive mt-1">{form.formState.errors.title.message}</p>}
+          </div>
+          <div>
+            <Label htmlFor="message">Mensaje</Label>
+            <Textarea id="message" placeholder="Escribe tu mensaje aquí..." {...form.register('message')} />
+            {form.formState.errors.message && <p className="text-sm text-destructive mt-1">{form.formState.errors.message.message}</p>}
+          </div>
+        </CardContent>
+        <CardFooter className="flex justify-end">
+          <Button type="submit" disabled={isLoading}>
+            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+            Enviar
+          </Button>
+        </CardFooter>
       </form>
-    </>
+    </Card>
   );
 }

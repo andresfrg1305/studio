@@ -1,3 +1,4 @@
+
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { NotificationForm } from './_components/form';
 import { notifications as sentNotifications, profiles } from '@/lib/mock-data';
