@@ -58,10 +58,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             if (!profile && (fbUser.email === 'admin@grecoph.com' || fbUser.email === 'admin@greshop.com')) {
                 const adminQuery = query(collection(db, "profiles"), where("role", "==", "admin"), limit(1));
                 const adminSnapshot = await getDocs(adminQuery);
-                const adminExists = adminSnapshot.docs.some(doc => doc.id !== fbUser.uid);
                 
                 // Only create a new profile if no OTHER admin exists
-                if (!adminExists) {
+                if (adminSnapshot.empty) {
+                    console.log("No admin profile found, creating one for the new user.");
                     const newAdminProfile: Omit<Profile, 'id'> = {
                         email: fbUser.email!,
                         fullName: "Administrador Principal",
@@ -78,7 +78,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             setUser(profile);
 
         } catch (error) {
-            console.error("Error fetching profile:", error);
+            console.error("Error fetching or creating profile:", error);
             await signOut(auth);
             setUser(null);
             setFirebaseUser(null);
@@ -106,17 +106,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             if (adminSnapshot.empty) {
                 // If no admin exists in DB, we try to create an auth account.
                 try {
+                    console.log("No admins in DB, attempting to create Auth user...");
                     await createUserWithEmailAndPassword(auth, normalizedEmail, pass);
                     // The onAuthStateChanged listener will handle creating the DB profile and logging in.
+                    // We can just wait for the state change to complete.
+                     await new Promise(resolve => setTimeout(resolve, 2000)); // Give listener time to run
                     return { success: true };
                 } catch (creationError: any) {
                     if (creationError.code !== 'auth/email-already-exists') {
-                        // A real error happened during creation.
-                        console.error("Admin Creation Error:", creationError);
+                        console.error("Admin Auth Creation Error:", creationError);
                         setLoading(false);
-                        return { success: false, error: 'Error al crear la cuenta de administrador.' };
+                        return { success: false, error: 'Error crítico al crear la cuenta de administrador.' };
                     }
-                    // If it already exists, we fall through to the standard login below.
+                    // If it already exists, that's fine, we fall through to the standard login.
+                    console.log("Admin auth user already exists, proceeding to login.");
                 }
             }
         } catch (dbError) {
@@ -129,7 +132,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // Standard login for all users.
     try {
         await signInWithEmailAndPassword(auth, normalizedEmail, pass);
-        // onAuthStateChanged will handle setting the user state and loading state.
+        // onAuthStateChanged will handle setting the user state.
         return { success: true };
     } catch (error: any) {
         console.error("Firebase Login Error:", error.code, error.message);
