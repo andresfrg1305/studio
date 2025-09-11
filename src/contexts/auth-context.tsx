@@ -3,7 +3,7 @@
 import React, { createContext, useState, useEffect, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, type User as FirebaseAuthUser } from "firebase/auth";
-import { doc, getDoc, setDoc, collection, query, where, getDocs, limit } from "firebase/firestore";
+import { doc, getDoc, setDoc, collection, query, where, getDocs, limit, Timestamp } from "firebase/firestore";
 
 import type { Profile } from '@/lib/types';
 import { auth, db } from '@/lib/firebase';
@@ -19,37 +19,26 @@ interface AuthContextType {
 
 export const AuthContext = createContext<AuthContextType | null>(null);
 
-async function promoteToAdminIfNeeded(uid: string, email: string): Promise<Profile> {
-    const adminQuery = query(collection(db, "profiles"), where("role", "==", "admin"), limit(1));
-    const adminSnapshot = await getDocs(adminQuery);
+async function getProfile(uid: string): Promise<Profile | null> {
     const profileRef = doc(db, "profiles", uid);
-
-    if (adminSnapshot.empty) {
-        // No admins exist, promote this user
-        const newAdminProfile: Profile = {
-            id: uid,
-            email: email,
-            fullName: "Administrador Principal",
-            role: 'admin',
-            phone: '0000000000',
-            interiorNumber: 0,
-            houseNumber: "N/A",
-            createdAt: new Date(),
+    const docSnap = await getDoc(profileRef);
+    if (docSnap.exists()) {
+        const data = docSnap.data();
+        // Convert Firestore Timestamps to Date objects
+        const profile: Profile = {
+            id: docSnap.id,
+            email: data.email,
+            fullName: data.fullName,
+            role: data.role,
+            phone: data.phone,
+            interiorNumber: data.interiorNumber,
+            houseNumber: data.houseNumber,
+            createdAt: (data.createdAt as Timestamp).toDate(),
         };
-        await setDoc(profileRef, newAdminProfile);
-        return newAdminProfile;
-    } else {
-        // Admin exists, just fetch the user's profile
-        const docSnap = await getDoc(profileRef);
-        if (docSnap.exists()) {
-          return { id: docSnap.id, ...docSnap.data() } as Profile;
-        } else {
-          // This case is unlikely if an admin already exists, but handle it.
-          throw new Error("No se encontró un perfil para este usuario.");
-        }
+        return profile;
     }
+    return null;
 }
-
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<Profile | null>(null);
@@ -59,15 +48,39 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
+      setLoading(true);
       if (fbUser) {
         setFirebaseUser(fbUser);
         try {
-            const profileData = await promoteToAdminIfNeeded(fbUser.uid, fbUser.email!);
-            setUser(profileData);
+            let profile = await getProfile(fbUser.uid);
+
+            // If profile doesn't exist, check if we need to create an admin
+            if (!profile) {
+                const adminQuery = query(collection(db, "profiles"), where("role", "==", "admin"), limit(1));
+                const adminSnapshot = await getDocs(adminQuery);
+                
+                // Only create a new profile if no other admin exists
+                if (adminSnapshot.empty) {
+                    const newAdminProfile: Omit<Profile, 'id'> = {
+                        email: fbUser.email!,
+                        fullName: "Administrador Principal",
+                        role: 'admin',
+                        phone: '0000000000',
+                        interiorNumber: 0,
+                        houseNumber: "N/A",
+                        createdAt: new Date(),
+                    };
+                    await setDoc(doc(db, "profiles", fbUser.uid), newAdminProfile);
+                    profile = { id: fbUser.uid, ...newAdminProfile };
+                }
+            }
+            setUser(profile);
+
         } catch (error) {
             console.error("Error fetching profile:", error);
             await signOut(auth);
             setUser(null);
+            setFirebaseUser(null);
         }
       } else {
         setFirebaseUser(null);
@@ -82,19 +95,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const login = async (email: string, pass: string): Promise<{ success: boolean; user?: Profile; error?: string }> => {
     setLoading(true);
     try {
-      const userCredential = await signInWithEmailAndPassword(auth, email, pass);
-      // onAuthStateChanged will handle setting the user
+      await signInWithEmailAndPassword(auth, email, pass);
+      // onAuthStateChanged will handle setting the user state
+      // The user object is available in the useEffect hook after this promise resolves.
       setLoading(false);
       return { success: true };
     } catch (error: any) {
-      // If user does not exist and it's the admin email, try to create it
-      if (error.code === 'auth/user-not-found' && email.toLowerCase() === 'admin@grecoph.com') {
+      // If user does not exist AND it's the admin email, try to create it as the first admin.
+      if (['auth/user-not-found', 'auth/invalid-credential'].includes(error.code) && email.toLowerCase() === 'admin@grecoph.com') {
          try {
             const adminQuery = query(collection(db, "profiles"), where("role", "==", "admin"), limit(1));
             const adminSnapshot = await getDocs(adminQuery);
+            
+            // Only proceed if no admin user exists in the database
             if (adminSnapshot.empty) {
-                const newUserCredential = await createUserWithEmailAndPassword(auth, email, pass);
-                // onAuthStateChanged will handle the rest
+                // This will trigger the onAuthStateChanged listener, which will create the profile
+                await createUserWithEmailAndPassword(auth, email, pass);
                 setLoading(false);
                 return { success: true };
             }
