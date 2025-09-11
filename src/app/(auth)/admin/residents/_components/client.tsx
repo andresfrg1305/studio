@@ -1,7 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from 'react';
-import { profiles, vehicles as mockVehicles } from '@/lib/mock-data';
+import { useState, useMemo } from 'react';
 import type { Profile } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -18,8 +17,9 @@ import { ResidentForm } from './resident-form';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import * as XLSX from 'xlsx';
+import { useRouter } from 'next/navigation';
 
-type ResidentData = {
+export type ResidentData = {
   id: string;
   fullName: string;
   email: string;
@@ -40,26 +40,13 @@ interface ResidentsClientProps {
 }
 
 export function ResidentsClient({ initialData }: ResidentsClientProps) {
-  const [data, setData] = useState<ResidentData[]>(initialData);
+  const [data] = useState<ResidentData[]>(initialData);
   const [filter, setFilter] = useState('');
+  const router = useRouter();
 
-  const fetchResidents = () => {
-    // This function now refreshes the data from the mock source
-    // In a real app, this would re-fetch from the database
-    const residentsData = profiles.filter(p => p.role === 'resident');
-    const formattedResidents = residentsData.map(resident => {
-        const residentVehicles = mockVehicles.filter(v => v.userId === resident.id);
-        return {
-          ...resident,
-          vehicleCount: residentVehicles.length,
-          vehicles: residentVehicles.map(v => v.licensePlate).join(', '),
-        };
-    });
-    setData(formattedResidents.sort((a, b) => a.fullName.localeCompare(b.fullName)));
-  };
-
-  const handleResidentCreated = (newResident: Profile) => {
-    fetchResidents();
+  const handleResidentCreated = () => {
+    // Refresh server-side props by reloading the page
+    router.refresh();
   };
 
   const filteredData = useMemo(() => data.filter(item =>

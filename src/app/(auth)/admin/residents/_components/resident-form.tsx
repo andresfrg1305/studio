@@ -24,12 +24,11 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import type { Profile, Vehicle } from '@/lib/types';
 import { Loader2, PlusCircle, Car, ChevronDown, ChevronUp } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { profiles, vehicles } from '@/lib/mock-data';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Separator } from '@/components/ui/separator';
+import { createResident } from '../actions';
 
 const formSchema = z.object({
   fullName: z.string().min(3, 'El nombre completo es requerido.'),
@@ -40,30 +39,27 @@ const formSchema = z.object({
     (a) => parseInt(z.string().parse(a), 10),
     z.number().min(1, 'El interior debe ser mayor a 0.')
   ),
-  // Vehicle fields are optional, but if one is filled, others might be required
   licensePlate: z.string().optional(),
   brand: z.string().optional(),
   model: z.string().optional(),
   color: z.string().optional(),
 }).refine(data => {
-    // If license plate is present, all other vehicle fields must be present
     if (data.licensePlate) {
         return !!data.brand && !!data.model && !!data.color;
     }
     return true;
 }, {
     message: 'Si agregas una placa, debes completar todos los campos del vehículo.',
-    path: ['licensePlate'], // Point error to the first vehicle field
+    path: ['licensePlate'],
 });
 
-type ResidentFormValues = z.infer<typeof formSchema>;
+export type ResidentFormValues = z.infer<typeof formSchema>;
 
 interface ResidentFormProps {
-  resident?: Profile;
-  onResidentCreated: (resident: Profile) => void;
+  onResidentCreated: () => void;
 }
 
-export function ResidentForm({ resident, onResidentCreated }: ResidentFormProps) {
+export function ResidentForm({ onResidentCreated }: ResidentFormProps) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -71,7 +67,7 @@ export function ResidentForm({ resident, onResidentCreated }: ResidentFormProps)
 
   const form = useForm<ResidentFormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: resident || {
+    defaultValues: {
       fullName: '',
       email: '',
       phone: '',
@@ -86,70 +82,26 @@ export function ResidentForm({ resident, onResidentCreated }: ResidentFormProps)
   
   const onSubmit = async (data: ResidentFormValues) => {
     setIsLoading(true);
-
-    // --- Validations ---
-    if (profiles.some(p => p.houseNumber.toLowerCase() === data.houseNumber.toLowerCase())) {
-        form.setError('houseNumber', { message: 'Esta vivienda ya está registrada.' });
-        setIsLoading(false);
-        return;
-    }
-    if (data.licensePlate && vehicles.some(v => v.licensePlate.toLowerCase() === data.licensePlate?.toLowerCase())) {
-        form.setError('licensePlate', { message: 'Esta placa ya está registrada.' });
-        setIsLoading(false);
-        return;
-    }
-     if (data.licensePlate && vehicles.some(v => v.userId === resident?.id)) {
-        toast({
-            variant: 'destructive',
-            title: 'Error de Validación',
-            description: 'Este residente ya tiene un vehículo asignado.',
-        });
-        setIsLoading(false);
-        return;
-    }
-
-
-    await new Promise(resolve => setTimeout(resolve, 500)); // Simulate API call
-
-    const newResident: Profile = {
-      id: `resident-${Date.now()}`,
-      role: 'resident',
-      createdAt: new Date(),
-      fullName: data.fullName,
-      email: data.email,
-      phone: data.phone,
-      houseNumber: data.houseNumber,
-      interiorNumber: data.interiorNumber,
-    };
     
-    // Add to profiles mock data
-    profiles.push(newResident);
-    
-    // If vehicle data is present, create it
-    if (data.licensePlate && data.brand && data.model && data.color) {
-        const newVehicle: Vehicle = {
-            id: `vehicle-${Date.now()}`,
-            userId: newResident.id,
-            licensePlate: data.licensePlate,
-            brand: data.brand,
-            model: data.model,
-            color: data.color,
-            active: true,
-        };
-        vehicles.push(newVehicle);
+    const result = await createResident(data);
+
+    if (result.success) {
+      toast({
+        title: 'Residente Creado',
+        description: `El residente ${data.fullName} ha sido añadido.`,
+      });
+      onResidentCreated();
+      setOpen(false);
+      form.reset();
+    } else {
+      toast({
+        variant: 'destructive',
+        title: 'Error al crear residente',
+        description: result.error,
+      });
     }
-
-
-    onResidentCreated(newResident);
-
-    toast({
-      title: 'Residente Creado',
-      description: `El residente ${data.fullName} ha sido añadido.`,
-    });
     
     setIsLoading(false);
-    setOpen(false);
-    form.reset();
   };
   
   return (
@@ -259,7 +211,7 @@ export function ResidentForm({ resident, onResidentCreated }: ResidentFormProps)
                         <FormItem>
                             <FormLabel>Placa</FormLabel>
                             <FormControl>
-                                <Input placeholder="ABC-123" {...field} />
+                                <Input placeholder="ABC-123" {...field} value={field.value ?? ''} />
                             </FormControl>
                             <FormMessage />
                         </FormItem>
@@ -273,7 +225,7 @@ export function ResidentForm({ resident, onResidentCreated }: ResidentFormProps)
                             <FormItem>
                                 <FormLabel>Marca</FormLabel>
                                 <FormControl>
-                                    <Input placeholder="Ej: Renault" {...field} />
+                                    <Input placeholder="Ej: Renault" {...field} value={field.value ?? ''} />
                                 </FormControl>
                             </FormItem>
                             )}
@@ -285,7 +237,7 @@ export function ResidentForm({ resident, onResidentCreated }: ResidentFormProps)
                             <FormItem>
                                 <FormLabel>Modelo</FormLabel>
                                 <FormControl>
-                                    <Input placeholder="Ej: Sandero" {...field} />
+                                    <Input placeholder="Ej: Sandero" {...field} value={field.value ?? ''} />
                                 </FormControl>
                             </FormItem>
                             )}
@@ -297,7 +249,7 @@ export function ResidentForm({ resident, onResidentCreated }: ResidentFormProps)
                             <FormItem>
                                 <FormLabel>Color</FormLabel>
                                 <FormControl>
-                                    <Input placeholder="Ej: Rojo" {...field} />
+                                    <Input placeholder="Ej: Rojo" {...field} value={field.value ?? ''} />
                                 </FormControl>
                             </FormItem>
                             )}
