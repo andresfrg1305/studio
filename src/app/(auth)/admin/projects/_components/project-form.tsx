@@ -35,6 +35,7 @@ import type { CommunityProject } from '@/lib/types';
 import { Loader2, PlusCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
+import { useRouter } from 'next/navigation';
 
 const formSchema = z.object({
   title: z.string().min(5, 'El título debe tener al menos 5 caracteres.'),
@@ -52,7 +53,7 @@ type ProjectFormValues = z.infer<typeof formSchema>;
 
 interface ProjectFormProps {
   project?: CommunityProject;
-  onProjectCreated: (project: CommunityProject) => void;
+  onProjectCreated: () => void;
 }
 
 export function ProjectForm({ project, onProjectCreated }: ProjectFormProps) {
@@ -60,47 +61,38 @@ export function ProjectForm({ project, onProjectCreated }: ProjectFormProps) {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const router = useRouter();
 
   const form = useForm<ProjectFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: project ? {
       ...project,
-      budget: project.budget.toString(),
+      budget: project.budget,
     } : {
       title: '',
       description: '',
       justification: '',
       priority: 'medium',
       viability: '',
-      budget: '0',
+      budget: 0,
     },
   });
   
   const onSubmit = async (data: ProjectFormValues) => {
     if (!user) return;
     setIsLoading(true);
-    await new Promise(resolve => setTimeout(resolve, 500)); // Simulate API call
-
-    const newProject: CommunityProject = {
-      ...data,
-      budget: Number(data.budget),
-      id: `project-${Date.now()}`,
-      status: 'proposal',
-      createdBy: user.id,
-      createdAt: new Date(),
-      votingDeadline: new Date(), // Placeholder
-    };
-
-    onProjectCreated(newProject);
+    // TODO: Implement server action to create a project in Firebase.
+    await new Promise(resolve => setTimeout(resolve, 500)); 
 
     toast({
-      title: 'Proyecto Creado',
-      description: `El proyecto "${data.title}" ha sido creado exitosamente.`,
+      title: 'Funcionalidad en Desarrollo',
+      description: `La lógica para crear proyectos en Firebase no ha sido implementada.`,
     });
     
     setIsLoading(false);
-    setOpen(false);
-    form.reset();
+    // setOpen(false);
+    // onProjectCreated();
+    // form.reset();
   };
   
   return (

@@ -1,20 +1,27 @@
 "use client";
 
 import { useAuth } from "@/hooks/use-auth";
-import { notifications as allNotifications } from "@/lib/mock-data";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
+import type { AppNotification } from "@/lib/types";
 
 export default function ResidentNotificationsPage() {
     const { user } = useAuth();
-    // We need state to force re-render when a notification is marked as read
+    const [userNotifications, setUserNotifications] = useState<AppNotification[]>([]);
+    
+    // State to force re-render when a notification is marked as read
     const [, setForceRender] = useState(0);
 
-    if (!user) return null;
+    useEffect(() => {
+      if (user) {
+        // TODO: Fetch user notifications from Firebase
+        // getNotificationsForUser(user.id).then(setUserNotifications);
+      }
+    }, [user]);
 
-    const userNotifications = allNotifications.filter(n => n.userId === user.id).sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime());
+    if (!user) return null;
     
     const typeVariant = {
         general: 'secondary',
@@ -31,7 +38,9 @@ export default function ResidentNotificationsPage() {
     };
 
     const handleMarkAsRead = (notificationId: string) => {
-        const notification = allNotifications.find(n => n.id === notificationId);
+        // TODO: Implement server action to mark notification as read in Firebase
+        console.log("Marking as read:", notificationId);
+        const notification = userNotifications.find(n => n.id === notificationId);
         if (notification) {
             notification.read = true;
             setForceRender(Math.random()); // Force re-render
@@ -59,7 +68,7 @@ export default function ResidentNotificationsPage() {
                                             <Badge variant={typeVariant[notification.type]}>{typeText[notification.type]}</Badge>
                                         </div>
                                         <p className="text-sm text-muted-foreground mt-1">{notification.message}</p>
-                                        <p className="text-xs text-muted-foreground mt-2">{notification.createdAt.toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}</p>
+                                        <p className="text-xs text-muted-foreground mt-2">{new Date(notification.createdAt).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}</p>
                                     </div>
                                     {!notification.read && (
                                         <Button variant="outline" size="sm" onClick={() => handleMarkAsRead(notification.id)}>Marcar como leída</Button>

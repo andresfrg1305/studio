@@ -2,13 +2,17 @@
 
 import React, { createContext, useState, useEffect, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User as FirebaseAuthUser } from "firebase/auth";
+import { doc, getDoc } from "firebase/firestore";
+
 import type { Profile } from '@/lib/types';
-import { profiles } from '@/lib/mock-data';
+import { auth, db } from '@/lib/firebase';
+
 
 interface AuthContextType {
   user: Profile | null;
-  login: (email: string, pass: string) => Promise<boolean>;
-  register: (data: Omit<Profile, 'id' | 'role' | 'createdAt'> & {password: string}) => Promise<{ success: boolean; error?: string }>;
+  firebaseUser: FirebaseAuthUser | null;
+  login: (email: string, pass: string) => Promise<{ success: boolean; user?: Profile; error?: string }>;
   logout: () => void;
   loading: boolean;
 }
@@ -17,55 +21,80 @@ export const AuthContext = createContext<AuthContextType | null>(null);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<Profile | null>(null);
+  const [firebaseUser, setFirebaseUser] = useState<FirebaseAuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
   useEffect(() => {
-    // Check if user is "logged in" from a previous session
-    const loggedInUserEmail = localStorage.getItem('loggedInUser');
-    if (loggedInUserEmail) {
-      const foundUser = profiles.find(p => p.email === loggedInUserEmail);
-      if (foundUser) {
-        setUser(foundUser);
+    const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
+      if (fbUser) {
+        setFirebaseUser(fbUser);
+        // Fetch user profile from Firestore
+        const docRef = doc(db, "profiles", fbUser.uid);
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+          const profileData = { id: docSnap.id, ...docSnap.data() } as Profile;
+          setUser(profileData);
+        } else {
+          // Profile doesn't exist, log them out.
+          await signOut(auth);
+          setUser(null);
+        }
+      } else {
+        setFirebaseUser(null);
+        setUser(null);
       }
-    }
-    setLoading(false);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
   }, []);
 
-  const login = async (email: string, pass: string): Promise<boolean> => {
+  const login = async (email: string, pass: string): Promise<{ success: boolean; user?: Profile; error?: string }> => {
     setLoading(true);
-    // This is a mock login. In a real app, you'd call an API.
-    // We'll just check if the user exists in our mock data.
-    // We're ignoring the password for this mock implementation.
-    const foundUser = profiles.find(p => p.email === email);
-    
-    await new Promise(resolve => setTimeout(resolve, 500)); // Simulate network delay
+    try {
+      const userCredential = await signInWithEmailAndPassword(auth, email, pass);
+      const fbUser = userCredential.user;
 
-    if (foundUser) {
-      setUser(foundUser);
-      localStorage.setItem('loggedInUser', foundUser.email);
+      const docRef = doc(db, "profiles", fbUser.uid);
+      const docSnap = await getDoc(docRef);
+
+      if (docSnap.exists()) {
+        const profileData = { id: docSnap.id, ...docSnap.data() } as Profile;
+        setUser(profileData);
+        setLoading(false);
+        return { success: true, user: profileData };
+      } else {
+        await signOut(auth);
+        setLoading(false);
+        return { success: false, error: "No se encontró un perfil para este usuario." };
+      }
+    } catch (error: any) {
+      console.error("Firebase Login Error:", error.code, error.message);
       setLoading(false);
-      return true;
+      let errorMessage = "Ocurrió un error inesperado.";
+      switch (error.code) {
+        case 'auth/user-not-found':
+        case 'auth/wrong-password':
+        case 'auth/invalid-credential':
+          errorMessage = 'El email o la contraseña son incorrectos.';
+          break;
+        case 'auth/too-many-requests':
+          errorMessage = 'Demasiados intentos de inicio de sesión. Inténtalo más tarde.';
+          break;
+      }
+      return { success: false, error: errorMessage };
     }
-
-    setLoading(false);
-    return false;
-  };
-  
-  const register = async (data: Omit<Profile, 'id' | 'role' | 'createdAt'> & {password: string}): Promise<{ success: boolean; error?: string }> => {
-    // This function is now a placeholder as we're not using real registration.
-    console.log("Register function called with:", data);
-    await new Promise(resolve => setTimeout(resolve, 500));
-    return { success: false, error: "El registro no está habilitado en este momento." };
   };
 
-  const logout = () => {
+  const logout = async () => {
+    await signOut(auth);
     setUser(null);
-    localStorage.removeItem('loggedInUser');
+    setFirebaseUser(null);
     router.push('/login');
   };
 
-  const value = { user, login, register, logout, loading };
+  const value = { user, firebaseUser, login, logout, loading };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

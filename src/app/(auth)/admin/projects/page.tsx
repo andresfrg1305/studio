@@ -1,20 +1,22 @@
 
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { communityProjects as initialProjects, projectVotes } from "@/lib/mock-data";
 import type { CommunityProject } from '@/lib/types';
-import { Users } from "lucide-react";
 import { ProjectForm } from './_components/project-form';
-import { Button } from '@/components/ui/button';
-import Link from 'next/link';
 import ProjectsList from "./_components/projects-list";
+import { revalidatePath } from 'next/cache';
 
-export default function ProjectsAdminPage() {
+const getProjects = async (): Promise<CommunityProject[]> => {
+    // TODO: Implement firebase fetching
+    await new Promise(resolve => setTimeout(resolve, 1));
+    return [];
+}
 
-    const projects = [...initialProjects].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+export default async function ProjectsAdminPage() {
+    const projects = await getProjects();
 
-    const handleProjectCreated = (newProject: CommunityProject) => {
-        initialProjects.unshift(newProject);
+    const handleProjectCreated = async () => {
+        'use server';
+        // TODO: This should be handled by the form server action
+        revalidatePath('/admin/projects');
     };
 
     return (

@@ -1,11 +1,19 @@
-
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { NotificationForm } from './_components/form';
-import { notifications as sentNotifications, profiles } from '@/lib/mock-data';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import type { AppNotification } from '@/lib/types'; // Using types
 
-export default function NotificationsAdminPage() {
+// This function will fetch real data from Firebase.
+const getSentNotifications = async (): Promise<AppNotification[]> => {
+    // TODO: Implement Firebase fetching logic
+    await new Promise(resolve => setTimeout(resolve, 1));
+    return [];
+}
+
+
+export default async function NotificationsAdminPage() {
+    const sentNotifications = await getSentNotifications();
 
     const getInitials = (name: string) => {
         const names = name.split(' ');
@@ -40,29 +48,26 @@ export default function NotificationsAdminPage() {
                  <Card>
                     <CardContent className="p-0">
                         <div className="space-y-4 p-6 max-h-[600px] overflow-y-auto">
-                           {sentNotifications.slice(0, 10).map(notif => {
-                                const user = profiles.find(p => p.id === notif.userId);
-                                if (!user) return null;
-                                return (
+                           {sentNotifications.length > 0 ? sentNotifications.slice(0, 10).map(notif => (
                                 <div key={notif.id} className="flex items-start gap-4">
                                      <Avatar className="h-9 w-9">
-                                        <AvatarImage src={`https://avatar.vercel.sh/${user.email}.png`} alt={user.fullName} />
-                                        <AvatarFallback>{getInitials(user.fullName)}</AvatarFallback>
+                                        <AvatarFallback>--</AvatarFallback>
                                     </Avatar>
                                     <div className="grid gap-1">
                                         <div className="flex items-center gap-2">
                                             <p className="font-semibold">{notif.title}</p>
-                                            <p className="text-xs text-muted-foreground">para {user.fullName}</p>
+                                            <p className="text-xs text-muted-foreground">para --</p>
                                         </div>
                                         <p className="text-sm text-muted-foreground">{notif.message}</p>
                                         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                            <time dateTime={notif.createdAt.toISOString()}>{notif.createdAt.toLocaleDateString()}</time>
+                                            <time dateTime={new Date(notif.createdAt).toISOString()}>{new Date(notif.createdAt).toLocaleDateString()}</time>
                                             <Badge variant={typeVariant[notif.type]}>{typeText[notif.type]}</Badge>
                                         </div>
                                     </div>
                                 </div>
-                                )
-                           })}
+                            )) : (
+                                <p className="text-center text-muted-foreground py-10">No se han enviado notificaciones.</p>
+                            )}
                         </div>
                     </CardContent>
                  </Card>

@@ -1,12 +1,12 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Car, GanttChartSquare, Users, Wallet } from "lucide-react";
-import { communityProjects, parkingAssignments, profiles } from "@/lib/mock-data";
+// Mock data is no longer used. You will need to implement Firebase fetching here.
 
 export default function AdminDashboardPage() {
-  const totalResidents = profiles.filter(p => p.role === 'resident').length;
-  const activeProjects = communityProjects.filter(p => p.status === 'voting' || p.status === 'proposal').length;
-  const occupiedSpots = parkingAssignments.filter(p => p.status === 'active').length;
-  const unpaidAssignments = parkingAssignments.filter(p => p.paymentStatus === 'unpaid').length;
+  const totalResidents = 0; // Replace with Firebase data
+  const activeProjects = 0; // Replace with Firebase data
+  const occupiedSpots = 0; // Replace with Firebase data
+  const unpaidAssignments = 0; // Replace with Firebase data
 
   return (
     <div className="space-y-4">
@@ -22,7 +22,7 @@ export default function AdminDashboardPage() {
           <CardContent>
             <div className="text-2xl font-bold">{totalResidents}</div>
             <p className="text-xs text-muted-foreground">
-              +2 este mes
+              Datos desde Firestore
             </p>
           </CardContent>
         </Card>
@@ -34,9 +34,9 @@ export default function AdminDashboardPage() {
             <Car className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{occupiedSpots} / 32</div>
+            <div className="text-2xl font-bold">{occupiedSpots} / 164</div>
             <p className="text-xs text-muted-foreground">
-              {32 - occupiedSpots} disponibles
+              {164 - occupiedSpots} disponibles
             </p>
           </CardContent>
         </Card>
@@ -48,7 +48,7 @@ export default function AdminDashboardPage() {
           <CardContent>
             <div className="text-2xl font-bold">+{activeProjects}</div>
             <p className="text-xs text-muted-foreground">
-              {communityProjects.filter(p => p.status === 'voting').length} en votación
+              en propuesta o votación
             </p>
           </CardContent>
         </Card>
@@ -70,7 +70,7 @@ export default function AdminDashboardPage() {
           <CardTitle>Bienvenido, Administrador</CardTitle>
         </CardHeader>
         <CardContent>
-            <p>Desde este panel puedes gestionar todos los aspectos de la comunidad. Utiliza el menú de la izquierda para navegar entre las secciones de parqueaderos, proyectos, residentes y notificaciones.</p>
+            <p>Desde este panel puedes gestionar todos los aspectos de la comunidad. Usa el menú de la izquierda para navegar. Los datos ahora se leerán desde la base de datos de Firebase.</p>
         </CardContent>
       </Card>
     </div>

@@ -36,13 +36,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import { Input } from '@/components/ui/input';
-import { profiles, vehicles, parkingSpots } from '@/lib/mock-data';
-import type { ParkingAssignment, Vehicle } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { CalendarIcon, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import type { ParkingAssignment, Profile, Vehicle, ParkingSpot } from '@/lib/types';
+
 
 const formSchema = z.object({
   userId: z.string({ required_error: 'Debes seleccionar un residente.' }),
@@ -60,23 +59,15 @@ type AssignmentFormValues = z.infer<typeof formSchema>;
 
 interface AssignmentFormProps {
   onAssignmentCreated: (assignment: ParkingAssignment) => void;
+  residentsWithVehicles: (Profile & { vehicles: Vehicle[] })[];
+  availableSpots: ParkingSpot[];
 }
 
-export function AssignmentForm({ onAssignmentCreated }: AssignmentFormProps) {
+export function AssignmentForm({ onAssignmentCreated, residentsWithVehicles, availableSpots }: AssignmentFormProps) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-
-  const residentsWithVehicles = useMemo(() => 
-    profiles.filter(p => p.role === 'resident' && vehicles.some(v => v.userId === p.id)),
-    []
-  );
   
-  const availableSpots = useMemo(() =>
-    parkingSpots.filter(s => s.status === 'available'),
-    []
-  );
-
   const form = useForm<AssignmentFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -86,14 +77,17 @@ export function AssignmentForm({ onAssignmentCreated }: AssignmentFormProps) {
   });
 
   const selectedUserId = form.watch('userId');
-  const userVehicles = useMemo(() => 
-    vehicles.filter(v => v.userId === selectedUserId), 
-    [selectedUserId]
-  );
+  
+  const userVehicles = useMemo(() => {
+    const selectedResident = residentsWithVehicles.find(r => r.id === selectedUserId);
+    return selectedResident ? selectedResident.vehicles : [];
+  }, [selectedUserId, residentsWithVehicles]);
   
   const onSubmit = async (data: AssignmentFormValues) => {
     setIsLoading(true);
-    await new Promise(resolve => setTimeout(resolve, 500)); // Simulate API call
+    // TODO: This should call a server action to create the assignment in Firestore.
+    console.log("Assignment data:", data);
+    await new Promise(resolve => setTimeout(resolve, 500)); 
 
     const newAssignment: ParkingAssignment = {
       ...data,
@@ -102,16 +96,16 @@ export function AssignmentForm({ onAssignmentCreated }: AssignmentFormProps) {
       createdAt: new Date(),
     };
 
-    onAssignmentCreated(newAssignment);
+    // onAssignmentCreated(newAssignment); // This will be triggered by server action success.
 
     toast({
-      title: 'Asignación Creada',
-      description: `Se ha asignado el parqueadero a ${profiles.find(p => p.id === data.userId)?.fullName}.`,
+      title: 'Funcionalidad en Desarrollo',
+      description: `La lógica para crear asignaciones en Firebase no ha sido implementada.`,
     });
     
     setIsLoading(false);
-    setOpen(false);
-    form.reset();
+    // setOpen(false);
+    // form.reset();
   };
   
   return (
@@ -162,7 +156,7 @@ export function AssignmentForm({ onAssignmentCreated }: AssignmentFormProps) {
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Selecciona un vehículo" />
-                      </SelectTrigger>
+                      </Trigger>
                     </FormControl>
                     <SelectContent>
                       {userVehicles.map(vehicle => (
@@ -186,7 +180,7 @@ export function AssignmentForm({ onAssignmentCreated }: AssignmentFormProps) {
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Selecciona un parqueadero" />
-                      </SelectTrigger>
+                      </Trigger>
                     </FormControl>
                     <SelectContent>
                       {availableSpots.map(spot => (

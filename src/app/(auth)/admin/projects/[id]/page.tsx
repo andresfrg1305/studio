@@ -1,35 +1,44 @@
 "use client";
 
 import { useParams, useRouter } from 'next/navigation';
-import { communityProjects, projectQuotes, projectVotes, profiles } from '@/lib/mock-data';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Users, FileText, BarChart, Calendar, DollarSign, CheckCircle, XCircle } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
+import { useEffect, useState } from 'react';
+import type { CommunityProject, ProjectQuote, ProjectVote, Profile } from '@/lib/types';
+
 
 export default function ProjectDetailsPage() {
     const params = useParams();
     const router = useRouter();
     const projectId = params.id as string;
 
-    const project = communityProjects.find(p => p.id === projectId);
-    const quotes = projectQuotes.filter(q => q.projectId === projectId);
-    const votes = projectVotes.filter(v => v.projectId === projectId);
-    const totalVotes = votes.length;
-    const author = profiles.find(p => p.id === project?.createdBy);
+    // Data should be fetched from a server action based on projectId
+    const [project, setProject] = useState<CommunityProject | null>(null);
+    const [quotes, setQuotes] = useState<ProjectQuote[]>([]);
+    const [votes, setVotes] = useState<ProjectVote[]>([]);
+    const [author, setAuthor] = useState<Profile | null>(null);
+
+    useEffect(() => {
+      // TODO: Fetch project, quotes, votes, and author from Firebase
+      // For now, this component will show a "not found" state.
+    }, [projectId]);
 
     if (!project) {
         return (
             <div className="flex flex-col items-center justify-center text-center h-full">
                  <h1 className="text-2xl font-bold">Proyecto no encontrado</h1>
-                 <p className="text-muted-foreground">El proyecto que buscas no existe o fue eliminado.</p>
+                 <p className="text-muted-foreground">Este proyecto no existe o los datos aún no se han cargado desde Firebase.</p>
                  <Button onClick={() => router.back()} className="mt-4">
                      <ArrowLeft className="mr-2 h-4 w-4" /> Volver
                  </Button>
             </div>
         )
     }
+
+    const totalVotes = votes.length;
 
     const statusVariant = {
         proposal: 'secondary',
@@ -150,7 +159,7 @@ export default function ProjectDetailsPage() {
                                 <div className="flex items-center gap-2">
                                     <Calendar className="h-5 w-5 text-muted-foreground" />
                                     <div>
-                                        <p className="font-semibold">{project.votingDeadline.toLocaleDateString()}</p>
+                                        <p className="font-semibold">{new Date(project.votingDeadline).toLocaleDateString()}</p>
                                         <p className="text-xs text-muted-foreground">Cierre de Votación</p>
                                     </div>
                                 </div>
@@ -169,7 +178,7 @@ export default function ProjectDetailsPage() {
                             )}
                         </CardContent>
                         <CardFooter className="text-xs text-muted-foreground border-t pt-4">
-                            Creado por {author?.fullName || 'N/A'} el {project.createdAt.toLocaleDateString()}
+                            Creado por {author?.fullName || 'N/A'} el {new Date(project.createdAt).toLocaleDateString()}
                         </CardFooter>
                     </Card>
                 </div>

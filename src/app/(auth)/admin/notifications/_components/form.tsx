@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { profiles, notifications } from '@/lib/mock-data';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
@@ -13,8 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Loader2, Send } from 'lucide-react';
-import type { AppNotification } from '@/lib/types';
-
+// Mock data is no longer used
 
 const formSchema = z.object({
   title: z.string().min(5, 'El título debe tener al menos 5 caracteres.'),
@@ -36,35 +34,17 @@ export function NotificationForm() {
   const onSubmit = async (data: NotificationFormValues) => {
     setIsLoading(true);
 
-    const residents = profiles.filter(p => p.role === 'resident');
-    let targetResidents = residents;
-
-    if (data.recipient === 'group-1') {
-        targetResidents = residents.filter(r => r.interiorNumber >= 1 && r.interiorNumber <= 4);
-    } else if (data.recipient === 'group-2') {
-        targetResidents = residents.filter(r => r.interiorNumber >= 5 && r.interiorNumber <= 8);
-    }
-
-    targetResidents.forEach(resident => {
-        const newNotification: AppNotification = {
-            id: `notif-${resident.id}-${Date.now()}`,
-            userId: resident.id,
-            title: data.title,
-            message: data.message,
-            type: 'general',
-            read: false,
-            createdAt: new Date(),
-        };
-        notifications.unshift(newNotification);
-    });
-
+    // TODO: Implement actual notification sending logic to Firebase
+    console.log("Notification data:", data);
+    
     await new Promise(resolve => setTimeout(resolve, 500));
 
     toast({
-      title: 'Notificación Enviada',
-      description: `El mensaje "${data.title}" ha sido enviado a ${targetResidents.length} residente(s).`,
+      title: 'Funcionalidad en Desarrollo',
+      description: `La lógica para enviar notificaciones a través de Firebase aún no ha sido implementada.`,
     });
-    form.reset();
+    
+    // form.reset();
     setIsLoading(false);
   };
 

@@ -1,9 +1,8 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { communityProjects, projectQuotes, projectVotes } from "@/lib/mock-data";
-import type { ProjectVote } from '@/lib/types';
+import type { ProjectVote, CommunityProject, ProjectQuote } from '@/lib/types';
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FileText, Vote } from "lucide-react";
@@ -15,8 +14,17 @@ import Link from 'next/link';
 export default function ResidentProjectsPage() {
     const { user } = useAuth();
     const { toast } = useToast();
+    const [projects, setProjects] = useState<CommunityProject[]>([]);
+    const [projectData, setProjectData] = useState<any>({}); // To hold quotes and votes
+    
     // Force re-render when a vote is cast
     const [, setForceRender] = useState(0);
+
+    useEffect(() => {
+        if (user) {
+            // TODO: Fetch projects and related data from Firebase
+        }
+    }, [user]);
 
     const statusVariant = {
         proposal: 'secondary',
@@ -35,6 +43,10 @@ export default function ResidentProjectsPage() {
     const handleVote = (projectId: string, quoteId: string, providerName: string) => {
         if (!user) return;
 
+        // TODO: Implement server action to cast vote in Firebase
+        console.log(`Voting for ${quoteId} in project ${projectId}`);
+        
+        // Optimistic UI update
         const newVote: ProjectVote = {
             id: `vote-${Date.now()}`,
             projectId,
@@ -43,14 +55,36 @@ export default function ResidentProjectsPage() {
             createdAt: new Date(),
         };
 
-        projectVotes.push(newVote);
-        setForceRender(Math.random()); // Trigger a re-render to update UI
+        // This is a temporary update. Real update should come from server.
+        setProjectData((prevData:any) => ({
+            ...prevData,
+            [projectId]: {
+                ...prevData[projectId],
+                userVote: newVote,
+                votes: [...(prevData[projectId]?.votes || []), newVote]
+            }
+        }));
+        setForceRender(Math.random());
 
         toast({
-            title: "Voto Registrado",
+            title: "Voto Registrado (Simulación)",
             description: `Has votado por la cotización de ${providerName}.`,
         });
     };
+
+    if (projects.length === 0) {
+        return (
+             <div className="space-y-6">
+                <div>
+                    <h1 className="text-3xl font-bold tracking-tight font-headline">Proyectos de la Comunidad</h1>
+                    <p className="text-muted-foreground">Revisa las propuestas, consulta las cotizaciones y participa en las decisiones de tu comunidad.</p>
+                </div>
+                <div className="text-center text-muted-foreground py-10">
+                    No hay proyectos disponibles en este momento.
+                </div>
+            </div>
+        )
+    }
 
     return (
         <div className="space-y-6">
@@ -58,10 +92,11 @@ export default function ResidentProjectsPage() {
                 <h1 className="text-3xl font-bold tracking-tight font-headline">Proyectos de la Comunidad</h1>
                 <p className="text-muted-foreground">Revisa las propuestas, consulta las cotizaciones y participa en las decisiones de tu comunidad.</p>
             </div>
-            {communityProjects.map(project => {
-                const quotes = projectQuotes.filter(q => q.projectId === project.id);
-                const totalVotes = projectVotes.filter(v => v.projectId === project.id).length;
-                const userVote = projectVotes.find(v => v.projectId === project.id && v.userId === user?.id);
+            {projects.map(project => {
+                const quotes: ProjectQuote[] = projectData[project.id]?.quotes || [];
+                const votes: ProjectVote[] = projectData[project.id]?.votes || [];
+                const userVote: ProjectVote | undefined = projectData[project.id]?.userVote;
+                const totalVotes = votes.length;
 
                 return (
                 <Card key={project.id}>
@@ -81,7 +116,7 @@ export default function ResidentProjectsPage() {
                         <div className="space-y-4">
                             <h4 className="font-semibold">Cotizaciones:</h4>
                             {quotes.map(quote => {
-                                const quoteVotes = projectVotes.filter(v => v.voteChoice === quote.id).length;
+                                const quoteVotes = votes.filter(v => v.voteChoice === quote.id).length;
                                 const votePercentage = totalVotes > 0 ? (quoteVotes / totalVotes) * 100 : 0;
                                 return (
                                 <div key={quote.id} className="p-3 border rounded-lg">
@@ -103,13 +138,14 @@ export default function ResidentProjectsPage() {
                                 </div>
                                 )
                             })}
+                            {quotes.length === 0 && <p className="text-sm text-muted-foreground">No hay cotizaciones para este proyecto.</p>}
                         </div>
                         )}
                         {userVote && <p className="text-sm text-primary font-medium mt-4">Ya has votado en este proyecto.</p>}
                     </CardContent>
                     <CardFooter className="text-xs text-muted-foreground">
-                        Publicado el {project.createdAt.toLocaleDateString()}
-                        {project.status === 'voting' && ` - Votación cierra el ${project.votingDeadline.toLocaleDateString()}`}
+                        Publicado el {new Date(project.createdAt).toLocaleDateString()}
+                        {project.status === 'voting' && ` - Votación cierra el ${new Date(project.votingDeadline).toLocaleDateString()}`}
                     </CardFooter>
                 </Card>
                 )

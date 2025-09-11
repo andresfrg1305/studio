@@ -1,22 +1,22 @@
 "use client";
 
-import { useState, useEffect, useMemo } from 'react';
-import type { Profile } from '@/lib/types';
+import { useState, useMemo } from 'react';
+import type { Profile, Vehicle, ParkingSpot } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { ChevronDown, FileDown } from 'lucide-react';
-import { parkingAssignments, vehicles, parkingSpots, profiles } from '@/lib/mock-data';
 import { AssignmentForm } from './assignment-form';
 import type { ParkingAssignment } from '@/lib/types';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import * as XLSX from 'xlsx';
 import { format } from 'date-fns';
+import { useRouter } from 'next/navigation';
 
-type AssignmentData = {
+export type AssignmentData = {
   id: string;
   userName: string;
   userHouse: string;
@@ -36,11 +36,15 @@ interface jsPDFWithAutoTable extends jsPDF {
 
 interface ParkingClientProps {
     initialData: AssignmentData[];
+    residentsWithVehicles: (Profile & { vehicles: Vehicle[] })[];
+    availableSpots: ParkingSpot[];
 }
 
-export function ParkingClient({ initialData }: ParkingClientProps) {
+export function ParkingClient({ initialData, residentsWithVehicles, availableSpots }: ParkingClientProps) {
   const [data, setData] = useState<AssignmentData[]>(initialData);
   const [filter, setFilter] = useState('');
+  const router = useRouter();
+
   const [visibleColumns, setVisibleColumns] = useState({
     userHouse: true,
     userName: true,
@@ -51,31 +55,9 @@ export function ParkingClient({ initialData }: ParkingClientProps) {
     paymentStatus: true,
   });
   
-  // This function is now used to refresh data after an action.
-  const fetchParkingData = () => {
-      const assignments = parkingAssignments.map(assignment => {
-          const user = profiles.find(p => p.id === assignment.userId);
-          const vehicle = vehicles.find(v => v.id === assignment.vehicleId);
-          const spot = parkingSpots.find(s => s.id === assignment.parkingSpotId);
-          return {
-          ...assignment,
-          userName: user?.fullName || 'N/A',
-          userHouse: user?.houseNumber || 'N/A',
-          vehiclePlate: vehicle?.licensePlate || 'N/A',
-          spotNumber: spot?.spotNumber || 'N/A',
-          };
-      });
-      setData(assignments.sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime()));
-  }
-  
   const handleAssignmentCreated = (newAssignment: ParkingAssignment) => {
-    parkingAssignments.unshift(newAssignment);
-    const spot = parkingSpots.find(s => s.id === newAssignment.parkingSpotId);
-    if (spot) {
-      spot.status = 'occupied';
-    }
-    // Re-fetch data to update the table
-    fetchParkingData();
+    // This will be replaced by a server action refresh
+    router.refresh();
   };
 
   const filteredData = useMemo(() => 
@@ -99,8 +81,8 @@ export function ParkingClient({ initialData }: ParkingClientProps) {
             item.userName,
             item.vehiclePlate,
             item.spotNumber,
-            format(item.startDate, 'yyyy-MM-dd'),
-            format(item.endDate, 'yyyy-MM-dd'),
+            format(new Date(item.startDate), 'yyyy-MM-dd'),
+            format(new Date(item.endDate), 'yyyy-MM-dd'),
             item.paymentStatus === 'paid' ? 'Pagado' : 'Pendiente'
         ];
         tableRows.push(itemData);
@@ -122,8 +104,8 @@ export function ParkingClient({ initialData }: ParkingClientProps) {
         "Residente": item.userName,
         "Placa": item.vehiclePlate,
         "Parqueadero": item.spotNumber,
-        "Inicio": format(item.startDate, 'yyyy-MM-dd'),
-        "Fin": format(item.endDate, 'yyyy-MM-dd'),
+        "Inicio": format(new Date(item.startDate), 'yyyy-MM-dd'),
+        "Fin": format(new Date(item.endDate), 'yyyy-MM-dd'),
         "Estado Pago": item.paymentStatus === 'paid' ? 'Pagado' : 'Pendiente',
       }))
     );
@@ -173,7 +155,11 @@ export function ParkingClient({ initialData }: ParkingClientProps) {
         <div className="flex gap-2">
             <Button variant="outline" onClick={handleExportPDF}><FileDown className="mr-2 h-4 w-4" /> Exportar PDF</Button>
             <Button variant="outline" onClick={handleExportExcel}><FileDown className="mr-2 h-4 w-4" /> Exportar Excel</Button>
-            <AssignmentForm onAssignmentCreated={handleAssignmentCreated} />
+            <AssignmentForm 
+              onAssignmentCreated={handleAssignmentCreated}
+              residentsWithVehicles={residentsWithVehicles}
+              availableSpots={availableSpots}
+            />
         </div>
       </div>
       <div className="rounded-md border">
@@ -197,8 +183,8 @@ export function ParkingClient({ initialData }: ParkingClientProps) {
                   {visibleColumns.userName && <TableCell className="font-medium">{item.userName}</TableCell>}
                   {visibleColumns.vehiclePlate && <TableCell>{item.vehiclePlate}</TableCell>}
                   {visibleColumns.spotNumber && <TableCell>{item.spotNumber}</TableCell>}
-                  {visibleColumns.startDate && <TableCell>{item.startDate.toLocaleDateString()}</TableCell>}
-                  {visibleColumns.endDate && <TableCell>{item.endDate.toLocaleDateString()}</TableCell>}
+                  {visibleColumns.startDate && <TableCell>{new Date(item.startDate).toLocaleDateString()}</TableCell>}
+                  {visibleColumns.endDate && <TableCell>{new Date(item.endDate).toLocaleDateString()}</TableCell>}
                   {visibleColumns.paymentStatus && (
                     <TableCell>
                       <Badge variant={paymentStatusVariant[item.paymentStatus]}>

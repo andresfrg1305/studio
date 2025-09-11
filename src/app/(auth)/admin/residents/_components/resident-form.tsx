@@ -33,13 +33,14 @@ import { createResident } from '../actions';
 const formSchema = z.object({
   fullName: z.string().min(3, 'El nombre completo es requerido.'),
   email: z.string().email('Debe ser un email válido.'),
+  password: z.string().min(6, 'La contraseña debe tener al menos 6 caracteres.'),
   phone: z.string().min(10, 'El teléfono debe tener 10 dígitos.').max(10, 'El teléfono debe tener 10 dígitos.'),
   houseNumber: z.string().min(1, 'La vivienda es requerida.'),
   interiorNumber: z.preprocess(
     (a) => parseInt(z.string().parse(a), 10),
-    z.number().min(1, 'El interior debe ser mayor a 0.')
+    z.number().min(1, 'El interior debe ser mayor a 0.').max(8, 'El interior debe ser máximo 8.')
   ),
-  licensePlate: z.string().optional(),
+  licensePlate: z.string().regex(/^[A-Z]{3}-\d{3}$/, 'La placa debe tener el formato ABC-123').optional().or(z.literal('')),
   brand: z.string().optional(),
   model: z.string().optional(),
   color: z.string().optional(),
@@ -50,7 +51,7 @@ const formSchema = z.object({
     return true;
 }, {
     message: 'Si agregas una placa, debes completar todos los campos del vehículo.',
-    path: ['licensePlate'],
+    path: ['brand'], // Attach error to a specific field
 });
 
 export type ResidentFormValues = z.infer<typeof formSchema>;
@@ -70,6 +71,7 @@ export function ResidentForm({ onResidentCreated }: ResidentFormProps) {
     defaultValues: {
       fullName: '',
       email: '',
+      password: '',
       phone: '',
       houseNumber: '',
       interiorNumber: 1,
@@ -116,33 +118,48 @@ export function ResidentForm({ onResidentCreated }: ResidentFormProps) {
         <DialogHeader>
           <DialogTitle>Crear Nuevo Residente</DialogTitle>
           <DialogDescription>
-            Completa el formulario para registrar un nuevo residente y opcionalmente su vehículo.
+            Completa el formulario para registrar un nuevo residente y opcionalmente su vehículo. La contraseña es para el primer inicio de sesión.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
-              control={form.control}
-              name="fullName"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Nombre Completo</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Ej: Carolina Soto" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="fullName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Nombre Completo</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Ej: Carolina Soto" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
                <FormField
                 control={form.control}
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Email</FormLabel>
+                    <FormLabel>Email (para inicio de sesión)</FormLabel>
                     <FormControl>
                       <Input type="email" placeholder="ejemplo@email.com" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="password"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Contraseña</FormLabel>
+                    <FormControl>
+                      <Input type="password" placeholder="••••••••" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -181,7 +198,7 @@ export function ResidentForm({ onResidentCreated }: ResidentFormProps) {
                 name="houseNumber"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Casa / Apto</FormLabel>
+                    <FormLabel>Casa / Apto (Identificador Único)</FormLabel>
                     <FormControl>
                       <Input placeholder="Ej: Int 5 Casa 101" {...field} />
                     </FormControl>
@@ -211,7 +228,7 @@ export function ResidentForm({ onResidentCreated }: ResidentFormProps) {
                         <FormItem>
                             <FormLabel>Placa</FormLabel>
                             <FormControl>
-                                <Input placeholder="ABC-123" {...field} value={field.value ?? ''} />
+                                <Input placeholder="ABC-123" {...field} onChange={e => field.onChange(e.target.value.toUpperCase())} value={field.value ?? ''} />
                             </FormControl>
                             <FormMessage />
                         </FormItem>
@@ -255,6 +272,7 @@ export function ResidentForm({ onResidentCreated }: ResidentFormProps) {
                             )}
                         />
                     </div>
+                     {form.formState.errors.brand && <p className="text-sm text-destructive mt-1">{form.formState.errors.brand.message}</p>}
                 </CollapsibleContent>
             </Collapsible>
 

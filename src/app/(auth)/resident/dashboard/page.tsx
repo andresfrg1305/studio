@@ -2,20 +2,52 @@
 
 import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { communityProjects, notifications, parkingAssignments, parkingSpots, projectVotes } from "@/lib/mock-data";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Bell, Car, GanttChartSquare } from "lucide-react";
+import { useEffect, useState } from "react";
+import type { CommunityProject } from "@/lib/types";
+
+// This data should be fetched from Firebase
+const getDashboardData = async (userId: string) => {
+    // TODO: Implement firebase fetching
+    return {
+        userSpot: null,
+        userAssignment: null,
+        unreadNotifications: 0,
+        votingProjects: [],
+        recentProjects: [],
+    }
+}
+
 
 export default function ResidentDashboardPage() {
     const { user } = useAuth();
+    
+    // State to hold fetched data
+    const [userSpot, setUserSpot] = useState<any>(null);
+    const [userAssignment, setUserAssignment] = useState<any>(null);
+    const [unreadNotifications, setUnreadNotifications] = useState(0);
+    const [votingProjects, setVotingProjects] = useState<CommunityProject[]>([]);
+    const [recentProjects, setRecentProjects] = useState<CommunityProject[]>([]);
+
+
+    useEffect(() => {
+        if (user) {
+            // Fetch data when user is available.
+            // In a real app, you would have a loading state.
+            // getDashboardData(user.id).then(data => {
+            //     setUserSpot(data.userSpot);
+            //     setUserAssignment(data.userAssignment);
+            //     setUnreadNotifications(data.unreadNotifications);
+            //     setVotingProjects(data.votingProjects);
+            //     setRecentProjects(data.recentProjects);
+            // });
+        }
+    }, [user]);
+
 
     if (!user) return null;
-
-    const userAssignment = parkingAssignments.find(pa => pa.userId === user.id);
-    const userSpot = userAssignment ? parkingSpots.find(ps => ps.id === userAssignment.parkingSpotId) : null;
-    const unreadNotifications = notifications.filter(n => n.userId === user.id && !n.read).length;
-    const votingProjects = communityProjects.filter(p => p.status === 'voting' && !projectVotes.find(v => v.projectId === p.id && v.userId === user.id));
 
     return (
         <div className="space-y-6">
@@ -72,7 +104,7 @@ export default function ResidentDashboardPage() {
                     <CardDescription>Estos son los últimos proyectos publicados para la comunidad.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    {communityProjects.slice(0, 2).map(project => (
+                    {recentProjects.length > 0 ? recentProjects.slice(0, 2).map(project => (
                         <div key={project.id} className="flex items-center justify-between p-3 rounded-lg border">
                            <div>
                              <h3 className="font-semibold">{project.title}</h3>
@@ -84,7 +116,9 @@ export default function ResidentDashboardPage() {
                                </Link>
                            </Button>
                         </div>
-                    ))}
+                    )) : (
+                        <p className="text-muted-foreground text-center py-4">No hay proyectos recientes.</p>
+                    )}
                 </CardContent>
             </Card>
         </div>

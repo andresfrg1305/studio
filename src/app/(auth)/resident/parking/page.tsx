@@ -1,23 +1,30 @@
 "use client";
 
 import { useAuth } from "@/hooks/use-auth";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
-import { parkingAssignments, parkingSpots, vehicles } from "@/lib/mock-data";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Car, Calendar, Wallet, MapPin } from "lucide-react";
+import { useState, useEffect } from "react";
+import type { ParkingAssignment } from "@/lib/types";
+
 
 export default function ResidentParkingPage() {
     const { user } = useAuth();
-    if (!user) return null;
+    const [userAssignments, setUserAssignments] = useState<any[]>([]);
+    const [currentAssignment, setCurrentAssignment] = useState<any>(null);
 
-    const userAssignments = parkingAssignments.filter(pa => pa.userId === user.id);
-    const currentAssignment = userAssignments.find(pa => pa.status === 'active');
+    useEffect(() => {
+        if (user) {
+            // TODO: Fetch user assignments from Firebase
+        }
+    }, [user]);
     
-    const getDetails = (assignment: (typeof parkingAssignments)[0]) => {
-        const spot = parkingSpots.find(s => s.id === assignment.parkingSpotId);
-        const vehicle = vehicles.find(v => v.id === assignment.vehicleId);
-        return { spot, vehicle };
+    if (!user) return null;
+    
+    const getDetails = (assignment: any) => {
+        // TODO: Fetch related spot and vehicle details from Firebase or pass them down
+        return { spot: { spotNumber: 'N/A' }, vehicle: { licensePlate: 'N/A' } };
     };
 
     return (
@@ -52,7 +59,7 @@ export default function ResidentParkingPage() {
                             <Calendar className="h-8 w-8"/>
                             <div>
                                 <p className="text-sm font-medium">Vigencia</p>
-                                <p className="text-lg font-bold">{currentAssignment.endDate.toLocaleDateString()}</p>
+                                <p className="text-lg font-bold">{new Date(currentAssignment.endDate).toLocaleDateString()}</p>
                             </div>
                         </div>
                         <div className="flex items-center gap-3">
@@ -96,8 +103,8 @@ export default function ResidentParkingPage() {
                                 <TableRow key={assignment.id}>
                                     <TableCell className="font-medium">{spot?.spotNumber}</TableCell>
                                     <TableCell>{vehicle?.licensePlate}</TableCell>
-                                    <TableCell>{assignment.startDate.toLocaleDateString()}</TableCell>
-                                    <TableCell>{assignment.endDate.toLocaleDateString()}</TableCell>
+                                    <TableCell>{new Date(assignment.startDate).toLocaleDateString()}</TableCell>
+                                    <TableCell>{new Date(assignment.endDate).toLocaleDateString()}</TableCell>
                                     <TableCell>
                                         <Badge variant={assignment.paymentStatus === 'paid' ? 'default' : 'destructive'}>
                                           {assignment.paymentStatus === 'paid' ? 'Pagado' : 'Pendiente'}

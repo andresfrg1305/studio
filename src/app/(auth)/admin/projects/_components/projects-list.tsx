@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { projectVotes } from "@/lib/mock-data";
 import type { CommunityProject } from '@/lib/types';
 import { Users } from "lucide-react";
 import { Button } from '@/components/ui/button';
@@ -14,7 +13,7 @@ interface ProjectsListProps {
 }
 
 export default function ProjectsList({ initialProjects }: ProjectsListProps) {
-    const [projects, setProjects] = useState<CommunityProject[]>(initialProjects);
+    const [projects] = useState<CommunityProject[]>(initialProjects);
 
     const statusVariant = {
         proposal: 'secondary',
@@ -42,10 +41,18 @@ export default function ProjectsList({ initialProjects }: ProjectsListProps) {
         high: 'Alta'
     };
 
+    if (projects.length === 0) {
+        return (
+            <div className="text-center text-muted-foreground py-10">
+                No hay proyectos para mostrar. Cree uno para comenzar.
+            </div>
+        )
+    }
+
     return (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {projects.map(project => {
-                const votes = projectVotes.filter(v => v.projectId === project.id).length;
+                const votes = 0; // TODO: Fetch vote count from Firebase
                 return (
                     <Card key={project.id} className="flex flex-col">
                         <CardHeader>

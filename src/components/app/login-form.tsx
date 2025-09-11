@@ -11,19 +11,18 @@ import { Label } from '@/components/ui/label';
 import { useAuth } from '@/hooks/use-auth';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { Card, CardContent, CardFooter, CardHeader } from '../ui/card';
+import { Card, CardContent, CardFooter } from '../ui/card';
 import { useRouter } from 'next/navigation';
-import { profiles } from '@/lib/mock-data';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Por favor ingresa un email válido.' }),
-  password: z.string().min(1, { message: 'La contraseña es requerida.' }),
+  password: z.string().min(6, { message: 'La contraseña debe tener al menos 6 caracteres.' }),
 });
 
 type LoginFormValues = z.infer<typeof formSchema>;
 
 export function LoginForm() {
-  const { login } = useAuth();
+  const { login, user } = useAuth();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
@@ -38,16 +37,17 @@ export function LoginForm() {
 
   const onSubmit = async (data: LoginFormValues) => {
     setIsLoading(true);
-    const success = await login(data.email, data.password);
-    if (success) {
-        const user = profiles.find(p => p.email === data.email);
-        const dashboardUrl = user?.role === 'admin' ? '/admin/dashboard' : '/resident/dashboard';
+    const result = await login(data.email, data.password);
+    
+    if (result.success && result.user) {
+        const dashboardUrl = result.user.role === 'admin' ? '/admin/dashboard' : '/resident/dashboard';
         router.push(dashboardUrl);
+        router.refresh(); // Force a refresh to get new server data
     } else {
       toast({
         variant: 'destructive',
         title: 'Error de autenticación',
-        description: 'El email o la contraseña son incorrectos.',
+        description: result.error || 'El email o la contraseña son incorrectos.',
       });
       setIsLoading(false);
     }
