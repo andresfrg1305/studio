@@ -1,3 +1,4 @@
+
 import { profiles, vehicles, parkingSpots, parkingAssignments } from '@/lib/mock-data';
 import { ParkingClient } from './_components/client';
 import type { ParkingAssignment, Profile, Vehicle, ParkingSpot } from '@/lib/types';

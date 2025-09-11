@@ -1,3 +1,4 @@
+
 import { profiles, vehicles } from '@/lib/mock-data';
 import { ResidentsClient } from './_components/client';
 import type { ResidentData } from './_components/client';
