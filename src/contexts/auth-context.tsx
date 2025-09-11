@@ -2,9 +2,9 @@
 "use client";
 
 import React, { createContext, useState, useEffect, ReactNode } from 'react';
-import { useRouter } from 'next/navigation';
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User as FirebaseAuthUser } from "firebase/auth";
-import { doc, getDoc, Timestamp } from "firebase/firestore";
+import { useRouter, usePathname } from 'next/navigation';
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User as FirebaseAuthUser, createUserWithEmailAndPassword } from "firebase/auth";
+import { doc, getDoc, Timestamp, collection, getDocs, query, where, setDoc } from "firebase/firestore";
 
 import type { Profile } from '@/lib/types';
 import { auth, db } from '@/lib/firebase';
@@ -12,7 +12,7 @@ import { auth, db } from '@/lib/firebase';
 interface AuthContextType {
   user: Profile | null;
   firebaseUser: FirebaseAuthUser | null;
-  login: (email: string, pass: string) => Promise<{ success: boolean; error?: string }>;
+  login: (email: string, pass: string) => Promise<{ success: boolean; user?: Profile, error?: string }>;
   logout: () => void;
   loading: boolean;
 }
@@ -31,6 +31,7 @@ async function getProfile(uid: string): Promise<Profile | null> {
                 createdAt: (data.createdAt as Timestamp).toDate(),
             } as Profile;
         }
+        console.warn(`Profile not found for UID: ${uid}`);
         return null;
     } catch (error) {
         console.error("Error fetching profile:", error);
@@ -43,6 +44,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [firebaseUser, setFirebaseUser] = useState<FirebaseAuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
@@ -60,14 +62,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => unsubscribe();
   }, []);
 
-  const login = async (email: string, pass: string): Promise<{ success: boolean; error?: string }> => {
+ const login = async (email: string, pass: string): Promise<{ success: boolean; user?: Profile, error?: string }> => {
     setLoading(true);
-    const normalizedEmail = email.toLowerCase();
+    const normalizedEmail = email.toLowerCase().trim();
     
     try {
-      await signInWithEmailAndPassword(auth, normalizedEmail, pass);
-      // onAuthStateChanged will handle setting the user and redirecting
-      return { success: true };
+      const userCredential = await signInWithEmailAndPassword(auth, normalizedEmail, pass);
+      const fbUser = userCredential.user;
+      const profile = await getProfile(fbUser.uid);
+
+      if (!profile) {
+        await signOut(auth);
+        setLoading(false);
+        return { success: false, error: 'Perfil de usuario no encontrado en la base de datos.' };
+      }
+      
+      setUser(profile); // Manually set user state to avoid race conditions
+      setLoading(false);
+      return { success: true, user: profile };
+
     } catch (error: any) {
       console.error("Firebase Login Error:", error.code, error.message);
       let errorMessage = 'Ocurrió un error inesperado.';
@@ -87,10 +100,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const logout = async () => {
+    setLoading(true);
     await signOut(auth);
     setUser(null);
     setFirebaseUser(null);
     router.push('/login');
+    setLoading(false);
   };
 
   const value = { user, firebaseUser, login, logout, loading };

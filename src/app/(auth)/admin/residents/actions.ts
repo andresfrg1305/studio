@@ -1,7 +1,7 @@
 
 "use server";
 
-import { collection, getDocs, addDoc, query, where, Timestamp, doc, writeBatch } from 'firebase/firestore';
+import { collection, getDocs, addDoc, query, where, Timestamp, doc, writeBatch, getDoc, setDoc } from 'firebase/firestore';
 import { db, auth as serverAuth } from '@/lib/firebase/server'; // Use server-side admin SDK
 import type { Profile, Vehicle } from '@/lib/types';
 import type { ResidentData } from './_components/client';
@@ -53,10 +53,12 @@ export async function getResidents(): Promise<ResidentData[]> {
 }
 
 export async function createResident(data: ResidentFormValues): Promise<{ success: boolean, error?: string }> {
+  const userRole = data.email === 'admin@grecoph.com' ? 'admin' : 'resident';
+
   try {
     // --- Validation Phase ---
-    // 1. Check for duplicate house number (if not admin)
-    if (data.email !== 'admin@grecoph.com' && data.houseNumber !== 'N/A') {
+    // Check for duplicate house number (only for residents)
+    if (userRole === 'resident') {
         const houseQuery = query(collection(db, 'profiles'), where('houseNumber', '==', data.houseNumber));
         const houseSnapshot = await getDocs(houseQuery);
         if (!houseSnapshot.empty) {
@@ -64,7 +66,7 @@ export async function createResident(data: ResidentFormValues): Promise<{ succes
         }
     }
 
-    // 2. Check for duplicate license plate if provided
+    // Check for duplicate license plate if provided
     if (data.licensePlate) {
       const plateQuery = query(collection(db, 'vehicles'), where('licensePlate', '==', data.licensePlate));
       const plateSnapshot = await getDocs(plateQuery);
@@ -74,15 +76,13 @@ export async function createResident(data: ResidentFormValues): Promise<{ succes
     }
     
     // --- User & Profile Creation ---
-    const userRole = data.email === 'admin@grecoph.com' ? 'admin' : 'resident';
     let uid: string;
-    let userExists = false;
 
-    // 3. Check for existing email in Firebase Auth and get UID
+    // Check if user already exists in Firebase Auth
     try {
         const userRecord = await serverAuth.getUserByEmail(data.email);
         uid = userRecord.uid;
-        userExists = true;
+        console.log(`User ${data.email} already exists in Auth. UID: ${uid}`);
     } catch (error: any) {
         if (error.code === 'auth/user-not-found') {
             // User doesn't exist, create them
@@ -93,20 +93,23 @@ export async function createResident(data: ResidentFormValues): Promise<{ succes
                 disabled: false
             });
             uid = newUserRecord.uid;
+            console.log(`Created new user in Auth for ${data.email}. UID: ${uid}`);
         } else {
+            console.error("Error getting user from Auth:", error);
             throw error; // Re-throw unexpected auth errors
         }
     }
 
-    // 4. Set custom claims for user role (idempotent)
+    // Set custom claims for user role (idempotent)
     await serverAuth.setCustomUserClaims(uid, { role: userRole });
 
     const batch = writeBatch(db);
 
-    // 5. Create resident profile document in Firestore ONLY if it doesn't exist
+    // Create or update resident profile document in Firestore
     const newResidentRef = doc(db, 'profiles', uid);
-    const residentDoc = await newResidentRef.get();
     
+    // Check if profile exists. Only create if it doesn't.
+    const residentDoc = await getDoc(newResidentRef);
     if (!residentDoc.exists()) {
         batch.set(newResidentRef, {
             fullName: data.fullName,
@@ -117,10 +120,13 @@ export async function createResident(data: ResidentFormValues): Promise<{ succes
             role: userRole,
             createdAt: Timestamp.now(),
         });
+        console.log(`Profile for ${data.email} will be created in Firestore.`);
+    } else {
+        console.log(`Profile for ${data.email} already exists in Firestore. Skipping creation.`);
     }
 
 
-    // 6. Create vehicle document if data is present
+    // Create vehicle document if data is present
     if (data.licensePlate && data.brand && data.model && data.color) {
       const newVehicleRef = doc(collection(db, 'vehicles')); // Auto-generate ID
       batch.set(newVehicleRef, {
@@ -131,26 +137,28 @@ export async function createResident(data: ResidentFormValues): Promise<{ succes
         color: data.color,
         active: true,
       });
+      console.log(`Vehicle ${data.licensePlate} will be added for user ${uid}.`);
     }
 
     // Commit all operations atomically
     await batch.commit();
+    console.log(`Batch commit successful for user ${data.email}`);
 
     return { success: true };
 
   } catch (error: any) {
-    console.error("Error creating resident:", error);
-    if (userExists && error.code?.startsWith('auth/')) {
-        return { success: true }; // If user existed, and we failed on a user-creation step, it's not a true failure.
-    }
-    if (error.code) { // Handle known Firebase error codes
+    console.error(`Error in createResident for ${data.email}:`, error);
+    let errorMessage = 'Ocurrió un error en el servidor. Por favor, inténtalo de nuevo.';
+     if (error.code) {
         switch (error.code) {
             case 'auth/email-already-exists':
-                return { success: false, error: 'Este email ya está registrado.' };
+                errorMessage = 'Este email ya está registrado en Firebase Auth.';
+                break;
             case 'auth/invalid-password':
-                return { success: false, error: 'La contraseña no es válida. Debe tener al menos 6 caracteres.' };
+                errorMessage = 'La contraseña no es válida. Debe tener al menos 6 caracteres.';
+                break;
         }
     }
-    return { success: false, error: 'Ocurrió un error en el servidor. Por favor, inténtalo de nuevo.' };
+    return { success: false, error: errorMessage };
   }
 }

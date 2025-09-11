@@ -32,9 +32,7 @@ if (typeof window === "undefined") {
                 phone: '0000000000'
             });
             if (result.success) {
-                console.log("Admin user creation process successful.");
-            } else if (result.error === 'Este email ya está registrado.') {
-                 console.log("Admin user already exists, setup is correct.");
+                console.log("Admin user creation process successful or user already exists.");
             } else {
                  console.error("Critical error ensuring admin exists:", result.error);
             }
