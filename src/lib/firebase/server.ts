@@ -1,20 +1,20 @@
+
 // server.ts
 import { initializeApp, getApps, cert, type App } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 
-const serviceAccountKey = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
+const serviceAccountKeyString = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
 let adminApp: App;
 
 if (!getApps().length) {
-  if (!serviceAccountKey) {
+  if (!serviceAccountKeyString) {
     console.warn("FIREBASE_SERVICE_ACCOUNT_KEY is not set. Using default credentials for local emulator or cloud environment.");
     // Initialize without credentials, useful for emulators or service accounts in the environment
     adminApp = initializeApp();
   } else {
     try {
-      // The service account key from the .env file is a stringified JSON. It needs to be parsed.
-      const serviceAccount = JSON.parse(serviceAccountKey);
+      const serviceAccount = JSON.parse(serviceAccountKeyString);
        adminApp = initializeApp({
         credential: cert(serviceAccount),
       });
