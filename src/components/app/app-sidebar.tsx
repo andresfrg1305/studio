@@ -66,13 +66,6 @@ export function AppSidebar({ user }: AppSidebarProps) {
         </div>
         <div className="mt-auto p-4">
             <div className="border-t pt-4">
-                <Link
-                    href="#"
-                    className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary"
-                    >
-                    <Settings className="h-4 w-4" />
-                    Configuración
-                </Link>
                 <Button
                     variant="ghost"
                     onClick={handleLogout}
