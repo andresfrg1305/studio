@@ -7,7 +7,22 @@ import { NotificationForm } from './_components/form';
 import { notifications as initialNotifications, profiles as mockProfiles } from '@/lib/mock-data';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import type { AppNotification } from '@/lib/types';
+import type { AppNotification, Profile } from '@/lib/types';
+import { User as UserIcon } from 'lucide-react';
+
+const userColorCache = new Map<string, string>();
+const colors = [
+  'bg-red-500', 'bg-blue-500', 'bg-green-500', 'bg-yellow-500', 'bg-indigo-500', 'bg-pink-500', 'bg-purple-500'
+];
+
+const getUserColor = (userId: string) => {
+  if (userColorCache.has(userId)) {
+    return userColorCache.get(userId);
+  }
+  const color = colors[userColorCache.size % colors.length];
+  userColorCache.set(userId, color);
+  return color;
+};
 
 export default function NotificationsAdminPage() {
     const [sentNotifications, setSentNotifications] = useState<AppNotification[]>([...initialNotifications].sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime()));
@@ -53,8 +68,10 @@ export default function NotificationsAdminPage() {
                                 const user = mockProfiles.find(p => p.id === notif.userId);
                                 return (
                                 <div key={notif.id} className="flex items-start gap-4">
-                                     <Avatar className="h-9 w-9">
-                                        <AvatarFallback>{user ? getInitials(user.fullName) : '--'}</AvatarFallback>
+                                     <Avatar className={`h-9 w-9 ${user ? getUserColor(user.id) : 'bg-gray-500'}`}>
+                                        <AvatarFallback className="bg-transparent">
+                                            <UserIcon className="h-5 w-5 text-white" />
+                                        </AvatarFallback>
                                     </Avatar>
                                     <div className="grid gap-1">
                                         <div className="flex items-center gap-2">

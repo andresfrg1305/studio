@@ -1,7 +1,7 @@
 
 "use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -11,7 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { LogOut } from "lucide-react";
+import { LogOut, User as UserIcon } from "lucide-react";
 import type { Profile } from "@/lib/types";
 import { useRouter } from "next/navigation";
 
@@ -19,16 +19,23 @@ interface UserNavProps {
     user: Profile;
 }
 
+const userColorCache = new Map<string, string>();
+const colors = [
+  'bg-red-500', 'bg-blue-500', 'bg-green-500', 'bg-yellow-500', 'bg-indigo-500', 'bg-pink-500', 'bg-purple-500'
+];
+
+const getUserColor = (userId: string) => {
+  if (userColorCache.has(userId)) {
+    return userColorCache.get(userId);
+  }
+  const color = colors[userColorCache.size % colors.length];
+  userColorCache.set(userId, color);
+  return color;
+};
+
+
 export function UserNav({ user }: UserNavProps) {
   const router = useRouter();
-
-  const getInitials = (name: string) => {
-    const names = name.split(' ');
-    if (names.length > 1) {
-      return `${names[0][0]}${names[1][0]}`;
-    }
-    return name.substring(0, 2);
-  };
 
   const handleLogout = () => {
     // In a real app, this would clear auth state.
@@ -40,9 +47,10 @@ export function UserNav({ user }: UserNavProps) {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="relative h-8 w-8 rounded-full">
-          <Avatar className="h-9 w-9">
-            <AvatarImage src={`https://avatar.vercel.sh/${user.email}.png`} alt={user.fullName} />
-            <AvatarFallback>{getInitials(user.fullName)}</AvatarFallback>
+          <Avatar className={`h-9 w-9 ${getUserColor(user.id)}`}>
+            <AvatarFallback className="bg-transparent">
+              <UserIcon className="h-5 w-5 text-white" />
+            </AvatarFallback>
           </Avatar>
         </Button>
       </DropdownMenuTrigger>
