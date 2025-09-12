@@ -10,17 +10,16 @@ let adminApp: App;
 if (!getApps().length) {
   if (!serviceAccountKeyString) {
     console.warn("FIREBASE_SERVICE_ACCOUNT_KEY is not set. Using default credentials for local emulator or cloud environment.");
-    // Initialize without credentials, useful for emulators or service accounts in the environment
     adminApp = initializeApp();
   } else {
     try {
+      // The key is already a stringified JSON, so we parse it.
       const serviceAccount = JSON.parse(serviceAccountKeyString);
        adminApp = initializeApp({
         credential: cert(serviceAccount),
       });
     } catch (error) {
       console.error("Failed to parse FIREBASE_SERVICE_ACCOUNT_KEY. Ensure it is a valid JSON string.", error);
-      // Fallback or throw an error to prevent the app from running with a misconfiguration.
       throw new Error("Could not initialize Firebase Admin SDK. Service account key is invalid or malformed.");
     }
   }
