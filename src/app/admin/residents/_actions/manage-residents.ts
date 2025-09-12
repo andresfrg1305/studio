@@ -13,11 +13,21 @@ const formSchema = z.object({
   phone: z.string().min(10).max(10),
   houseNumber: z.string().min(1),
   interiorNumber: z.number(),
-  licensePlate: z.string().optional(), // Made optional to align with client
+  licensePlate: z.string().optional().or(z.literal('')),
   brand: z.string().optional(),
   model: z.string().optional(),
   color: z.string().optional(),
+}).refine(data => {
+    // If licensePlate is provided (and not an empty string), then brand, model, and color are required.
+    if (data.licensePlate) {
+        return !!data.brand && !!data.model && !!data.color;
+    }
+    return true;
+}, {
+    message: 'Si agregas una placa, debes completar todos los campos del vehículo.',
+    path: ['brand'], // Attach error to a specific field on the client if needed
 });
+
 
 type ResidentFormValues = z.infer<typeof formSchema>;
 
