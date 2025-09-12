@@ -1,11 +1,13 @@
+
 "use client";
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Car, GanttChartSquare, Users, Bell, LogOut, Settings, Tv } from 'lucide-react';
+import { LayoutDashboard, Car, GanttChartSquare, Users, Bell, LogOut, Settings } from 'lucide-react';
 import type { Profile } from '@/lib/types';
 import { Button } from '../ui/button';
 import { GrecophIcon } from './grecoph-icon';
+import { useRouter } from 'next/navigation';
 
 interface AppSidebarProps {
   user: Profile;
@@ -28,14 +30,13 @@ const residentNavItems = [
 
 export function AppSidebar({ user }: AppSidebarProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const navItems = user.role === 'admin' ? adminNavItems : residentNavItems;
-  const oppositeRole = user.role === 'admin' ? 'resident' : 'admin';
-  const oppositeDashboard = `/${oppositeRole}/dashboard`;
 
   const handleLogout = () => {
     // In a real app, this would call a logout function.
     // For now, it just navigates to the landing page.
-    window.location.href = '/';
+    router.push('/');
   };
 
   return (
@@ -65,13 +66,6 @@ export function AppSidebar({ user }: AppSidebarProps) {
         </div>
         <div className="mt-auto p-4">
             <div className="border-t pt-4">
-                <Link
-                    href={oppositeDashboard}
-                    className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary"
-                    >
-                    <Tv className="h-4 w-4" />
-                    Ver como {oppositeRole}
-                </Link>
                 <Link
                     href="#"
                     className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary"

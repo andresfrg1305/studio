@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -15,20 +16,10 @@ import { CreditCard, LogOut, Settings, User } from "lucide-react";
 import type { Profile } from "@/lib/types";
 
 interface UserNavProps {
-    user: Profile | null;
+    user: Profile;
 }
 
 export function UserNav({ user }: UserNavProps) {
-  const handleLogout = () => {
-    // In a real app, this would call a logout function.
-    // For now, it just navigates to the landing page.
-    window.location.href = '/';
-  };
-
-  if (!user) {
-    return null;
-  }
-  
   const getInitials = (name: string) => {
     const names = name.split(' ');
     if (names.length > 1) {
@@ -72,7 +63,7 @@ export function UserNav({ user }: UserNavProps) {
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={handleLogout}>
+        <DropdownMenuItem>
           <LogOut className="mr-2 h-4 w-4" />
           <span>Cerrar Sesión</span>
         </DropdownMenuItem>

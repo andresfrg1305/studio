@@ -1,14 +1,13 @@
+
 "use client";
 
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useAuth } from '@/hooks/use-auth';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardFooter } from '../ui/card';
@@ -16,13 +15,12 @@ import { useRouter } from 'next/navigation';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Por favor ingresa un email válido.' }),
-  password: z.string().min(6, { message: 'La contraseña debe tener al menos 6 caracteres.' }),
+  password: z.string().optional(),
 });
 
 type LoginFormValues = z.infer<typeof formSchema>;
 
 export function LoginForm() {
-  const { login, user } = useAuth();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
@@ -37,20 +35,20 @@ export function LoginForm() {
 
   const onSubmit = async (data: LoginFormValues) => {
     setIsLoading(true);
-    const result = await login(data.email, data.password);
-    
-    if (result.success && result.user) {
-        const dashboardUrl = result.user.role === 'admin' ? '/admin/dashboard' : '/resident/dashboard';
-        router.push(dashboardUrl);
-        router.refresh(); // Force a refresh to get new server data
+
+    // Simulate network delay
+    await new Promise(resolve => setTimeout(resolve, 500));
+
+    if (data.email.toLowerCase() === 'admin@grecoph.com') {
+        router.push('/admin/dashboard');
     } else {
-      toast({
-        variant: 'destructive',
-        title: 'Error de autenticación',
-        description: result.error || 'El email o la contraseña son incorrectos.',
-      });
-      setIsLoading(false);
+        router.push('/resident/dashboard');
     }
+
+    toast({
+        title: 'Inicio de Sesión Simulado',
+        description: `Redirigiendo al panel de ${data.email.toLowerCase() === 'admin@grecoph.com' ? 'administrador' : 'residente'}.`
+    });
   };
 
   return (
@@ -74,7 +72,7 @@ export function LoginForm() {
             )}
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="password">Contraseña</Label>
+            <Label htmlFor="password">Contraseña (será ignorada)</Label>
             <Input
               id="password"
               placeholder="••••••••"
@@ -83,9 +81,6 @@ export function LoginForm() {
               disabled={isLoading}
               {...form.register('password')}
             />
-             {form.formState.errors.password && (
-              <p className="text-sm text-destructive">{form.formState.errors.password.message}</p>
-            )}
           </div>
         </CardContent>
         <CardFooter className="flex flex-col">
@@ -93,11 +88,6 @@ export function LoginForm() {
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Iniciar Sesión
           </Button>
-          <div className="mt-4 text-center text-sm">
-            <Link href="#" className="underline">
-              ¿Olvidaste tu contraseña?
-            </Link>
-          </div>
         </CardFooter>
       </form>
     </Card>
