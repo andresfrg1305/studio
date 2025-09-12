@@ -28,8 +28,8 @@ import { Loader2, PlusCircle, Car, ChevronDown, ChevronUp } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Separator } from '@/components/ui/separator';
-import type { Profile, Vehicle } from '@/lib/types';
 import type { ResidentData } from './client';
+import { createResident } from '../_actions/manage-residents';
 
 const formSchema = z.object({
   fullName: z.string().min(3, 'El nombre completo es requerido.'),
@@ -83,49 +83,26 @@ export function ResidentForm({ onResidentCreated }: ResidentFormProps) {
   
   const onSubmit = async (data: ResidentFormValues) => {
     setIsLoading(true);
-    await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate API call
-
-    const newResidentId = `user-res-${Date.now()}`;
-    const newResident: Profile = {
-        id: newResidentId,
-        fullName: data.fullName,
-        email: data.email,
-        phone: data.phone,
-        houseNumber: data.houseNumber,
-        interiorNumber: data.interiorNumber,
-        role: 'resident',
-        createdAt: new Date(),
-    };
-
-    let newVehicle: Vehicle | null = null;
-    if (data.licensePlate && data.brand && data.model && data.color) {
-        newVehicle = {
-            id: `vehicle-${Date.now()}`,
-            userId: newResidentId,
-            licensePlate: data.licensePlate,
-            brand: data.brand,
-            model: data.model,
-            color: data.color,
-            active: true,
-        };
-    }
-
-    const newResidentData: ResidentData = {
-        ...newResident,
-        vehicleCount: newVehicle ? 1 : 0,
-        vehicles: newVehicle ? newVehicle.licensePlate : '',
-    };
     
-    onResidentCreated(newResidentData);
+    const result = await createResident(data);
 
-    toast({
-      title: 'Residente Creado (Simulación)',
-      description: `El residente ${data.fullName} ha sido añadido a la lista.`,
-    });
+    if (result.success && result.data) {
+      onResidentCreated(result.data);
+      toast({
+        title: 'Residente Creado',
+        description: `El residente ${data.fullName} ha sido creado exitosamente.`,
+      });
+      setOpen(false);
+      form.reset();
+    } else {
+      toast({
+        variant: 'destructive',
+        title: 'Error al crear residente',
+        description: result.error || 'Ocurrió un error inesperado.',
+      });
+    }
     
     setIsLoading(false);
-    setOpen(false);
-    form.reset();
   };
   
   return (
