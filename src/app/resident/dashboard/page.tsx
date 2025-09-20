@@ -1,114 +1,112 @@
+"use client";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Bell, Car, GanttChartSquare } from "lucide-react";
-import { profiles, parkingAssignments, parkingSpots, notifications, communityProjects } from "@/lib/mock-data";
-import type { CommunityProject } from "@/lib/types";
+import { useEffect, useState } from "react";
+import { auth, db } from "@/lib/firebase";
+import { doc, getDoc, collection, query, where, getDocs, orderBy, limit } from "firebase/firestore";
 import { format } from "date-fns";
 
-// This data is now fetched from mock data
-const getDashboardData = (userId: string) => {
-    const userAssignment = parkingAssignments.find(pa => pa.userId === userId && pa.status === 'active');
-    const userSpot = userAssignment ? parkingSpots.find(ps => ps.id === userAssignment.parkingSpotId) : null;
-    const unreadNotifications = notifications.filter(n => n.userId === userId && !n.read).length;
-    const votingProjects = communityProjects.filter(p => p.status === 'voting');
-    const recentProjects = [...communityProjects].sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime());
-
-    return {
-        userSpot,
-        userAssignment,
-        unreadNotifications,
-        votingProjects,
-        recentProjects,
-    }
-}
-
-
 export default function ResidentDashboardPage() {
-    const user = profiles.find(p => p.role === 'resident'); // Get a mock resident
-    if (!user) return <div>Error: No mock resident found.</div>;
+  const [loading, setLoading] = useState(true);
+  const [firstName, setFirstName] = useState<string>("Residente");
+  const [unread, setUnread] = useState<number>(0);
+  const [spotNumber, setSpotNumber] = useState<string | null>(null);
+  const [recentProjects, setRecentProjects] = useState<any[]>([]);
 
-    const { 
-        userSpot, 
-        userAssignment, 
-        unreadNotifications, 
-        votingProjects, 
-        recentProjects 
-    } = getDashboardData(user.id);
+  useEffect(() => {
+    const unsub = auth!.onAuthStateChanged(async (user) => {
+      if (!user) return;
+      // Perfil
+      const p = await getDoc(doc(db!, "profiles", user.uid));
+      if (p.exists()) {
+        const full = (p.data().fullName as string) || "Residente";
+        setFirstName(full.split(" ")[0]);
+      }
+      // Asignación activa + parqueadero
+      const asgQ = query(collection(db!, "parkingAssignments"), where("userId", "==", user.uid), where("status", "==", "active"));
+      const asgSnap = await getDocs(asgQ);
+      if (!asgSnap.empty) {
+        const a = asgSnap.docs[0].data() as any;
+        const spotSnap = await getDoc(doc(db!, "parkingSpots", a.parkingSpotId));
+        if (spotSnap.exists()) setSpotNumber(spotSnap.data().spotNumber as string);
+      }
+      // Notificaciones sin leer
+      const notifQ = query(collection(db!, "notifications"), where("userId", "==", user.uid), where("read", "==", false));
+      const notifSnap = await getDocs(notifQ);
+      setUnread(notifSnap.size);
+      // Proyectos recientes
+      const prjQ = query(collection(db!, "communityProjects"), orderBy("createdAt", "desc"), limit(3));
+      const prjSnap = await getDocs(prjQ);
+      setRecentProjects(prjSnap.docs.map(d => ({ id: d.id, ...(d.data() as any) })));
+      setLoading(false);
+    });
+    return () => unsub();
+  }, []);
 
-    return (
-        <div className="space-y-6">
-            <div>
-                <h1 className="text-3xl font-bold tracking-tight font-headline">Bienvenido, {user.fullName.split(' ')[0]}</h1>
-                <p className="text-muted-foreground">Aquí tienes un resumen de tu actividad reciente.</p>
+  if (loading) return <p className="p-6">Cargando…</p>;
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight font-headline">Bienvenido, {firstName}</h1>
+        <p className="text-muted-foreground">Resumen de tu actividad.</p>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium">Parqueadero asignado</CardTitle>
+          </CardHeader>
+          <CardContent className="flex items-center justify-between">
+            <div className="text-2xl font-bold">{spotNumber || "Sin asignar"}</div>
+            <Car className="h-5 w-5 text-muted-foreground" />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium">Notificaciones</CardTitle>
+          </CardHeader>
+          <CardContent className="flex items-center justify-between">
+            <div className="text-2xl font-bold">{unread}</div>
+            <Bell className="h-5 w-5 text-muted-foreground" />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium">Proyectos comunitarios</CardTitle>
+          </CardHeader>
+          <CardContent className="flex items-center justify-between">
+            <div className="text-2xl font-bold">{recentProjects.length}</div>
+            <GanttChartSquare className="h-5 w-5 text-muted-foreground" />
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Proyectos recientes</CardTitle>
+          <CardDescription>Últimas propuestas en la comunidad</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {recentProjects.length === 0 && <p className="text-muted-foreground">No hay proyectos por ahora.</p>}
+          {recentProjects.map((p) => (
+            <div key={p.id} className="flex items-center justify-between">
+              <div>
+                <div className="font-medium">{p.title}</div>
+                <div className="text-sm text-muted-foreground">{p.description}</div>
+              </div>
+              <Link href="/resident/projects">
+                <Button variant="outline" size="sm">Ver más <ArrowRight className="ml-2 h-4 w-4" /></Button>
+              </Link>
             </div>
-            
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                            <Car className="text-primary"/> Mi Parqueadero
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        {userSpot && userAssignment ? (
-                            <>
-                                <p className="text-2xl font-bold">{userSpot.spotNumber}</p>
-                                <p className="text-sm text-muted-foreground">Vence el: {format(new Date(userAssignment.endDate), 'dd/MM/yyyy')}</p>
-                            </>
-                        ) : (
-                            <p className="text-muted-foreground">No tienes un parqueadero asignado actualmente.</p>
-                        )}
-                    </CardContent>
-                </Card>
-                 <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                            <GanttChartSquare className="text-primary"/> Proyectos en Votación
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <p className="text-2xl font-bold">{votingProjects.length}</p>
-                        <p className="text-sm text-muted-foreground">proyectos esperan tu voto.</p>
-                    </CardContent>
-                </Card>
-                 <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                           <Bell className="text-primary"/> Notificaciones
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                       <p className="text-2xl font-bold">{unreadNotifications}</p>
-                       <p className="text-sm text-muted-foreground">notificaciones sin leer.</p>
-                    </CardContent>
-                </Card>
-            </div>
-            
-            <Card>
-                <CardHeader>
-                    <CardTitle>Proyectos Recientes</CardTitle>
-                    <CardDescription>Estos son los últimos proyectos publicados para la comunidad.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    {recentProjects.length > 0 ? recentProjects.slice(0, 2).map(project => (
-                        <div key={project.id} className="flex items-center justify-between p-3 rounded-lg border">
-                           <div>
-                             <h3 className="font-semibold">{project.title}</h3>
-                             <p className="text-sm text-muted-foreground">{project.status === 'voting' ? 'Votación abierta' : 'Nuevo proyecto'}</p>
-                           </div>
-                           <Button asChild variant="outline" size="sm">
-                               <Link href="/resident/projects">
-                                   Ver proyecto <ArrowRight className="ml-2 h-4 w-4" />
-                               </Link>
-                           </Button>
-                        </div>
-                    )) : (
-                        <p className="text-muted-foreground text-center py-4">No hay proyectos recientes para mostrar.</p>
-                    )}
-                </CardContent>
-            </Card>
-        </div>
-    )
+          ))}
+        </CardContent>
+      </Card>
+    </div>
+  );
 }

@@ -1,4 +1,3 @@
-// src/app/admin/dashboard/page.tsx
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Car, GanttChartSquare, Users, Wallet } from "lucide-react";
 import { db } from "@/lib/firebase/server";
@@ -12,10 +11,7 @@ async function getCounts() {
     db.collection("profiles").where("role", "==", "resident").get(),
     db.collection("communityProjects").where("status", "in", ["proposal", "voting"]).get(),
     db.collection("parkingSpots").where("status", "==", "occupied").get(),
-    db.collection("parkingAssignments")
-      .where("paymentStatus", "==", "unpaid")
-      .where("status", "==", "active")
-      .get(),
+    db.collection("parkingAssignments").where("paymentStatus", "==", "unpaid").where("status", "==", "active").get(),
   ]);
 
   return {
@@ -43,6 +39,7 @@ export default async function AdminDashboardPage() {
             <p className="text-xs text-muted-foreground">registrados</p>
           </CardContent>
         </Card>
+
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Parqueaderos Ocupados</CardTitle>
@@ -53,6 +50,7 @@ export default async function AdminDashboardPage() {
             <p className="text-xs text-muted-foreground">en uso</p>
           </CardContent>
         </Card>
+
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Proyectos Activos</CardTitle>
@@ -63,6 +61,7 @@ export default async function AdminDashboardPage() {
             <p className="text-xs text-muted-foreground">en propuesta o votación</p>
           </CardContent>
         </Card>
+
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Pagos Pendientes</CardTitle>

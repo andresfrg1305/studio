@@ -1,222 +1,79 @@
-
 "use client";
 
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
-import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import type { CommunityProject } from '@/lib/types';
-import { Loader2, PlusCircle } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+import { useState, useTransition } from "react";
+import * as z from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Loader2, PlusCircle } from "lucide-react";
+import { createProject } from "../_actions/manage-projects";
+import { useToast } from "@/hooks/use-toast";
 
 const formSchema = z.object({
-  title: z.string().min(5, 'El título debe tener al menos 5 caracteres.'),
-  description: z.string().min(10, 'La descripción debe tener al menos 10 caracteres.'),
-  justification: z.string().min(10, 'La justificación es requerida.'),
-  priority: z.enum(['low', 'medium', 'high'], { required_error: 'Debes seleccionar una prioridad.' }),
-  viability: z.string().min(5, 'La viabilidad es requerida.'),
-  budget: z.preprocess(
-    (a) => parseFloat(z.string().parse(a)),
-    z.number().positive('El presupuesto debe ser un número positivo.')
-  ),
+  title: z.string().min(5, "Mínimo 5 caracteres"),
+  description: z.string().min(10, "Mínimo 10 caracteres"),
+  budget: z.coerce.number().nonnegative(),
+  status: z.enum(["proposal", "voting", "approved", "rejected"]).default("proposal"),
 });
 
-type ProjectFormValues = z.infer<typeof formSchema>;
-
-interface ProjectFormProps {
-  project?: CommunityProject;
-  onProjectCreated: (project: CommunityProject) => void;
-}
-
-export function ProjectForm({ project, onProjectCreated }: ProjectFormProps) {
+export function ProjectForm() {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [pending, startTransition] = useTransition();
 
-  const form = useForm<ProjectFormValues>({
+  const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: project ? {
-      ...project,
-      budget: project.budget,
-    } : {
-      title: '',
-      description: '',
-      justification: '',
-      priority: 'medium',
-      viability: '',
-      budget: 0,
-    },
+    defaultValues: { title: "", description: "", budget: 0, status: "proposal" },
   });
-  
-  const onSubmit = async (data: ProjectFormValues) => {
-    setIsLoading(true);
-    await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate API call
 
-    const newProject: CommunityProject = {
-        id: `proj-${Date.now()}`,
-        status: 'proposal',
-        createdBy: 'user-admin', // In a real app, this would be the logged-in user's ID
-        createdAt: new Date(),
-        votingDeadline: new Date(), // Should be set properly
-        ...data
-    };
-
-    onProjectCreated(newProject);
-    
-    toast({
-      title: 'Proyecto Creado (Simulación)',
-      description: `El proyecto "${data.title}" ha sido añadido a la lista.`,
+  const onSubmit = (data: z.infer<typeof formSchema>) => {
+    startTransition(async () => {
+      const res = await createProject(data);
+      if (res.ok) {
+        toast({ title: "Proyecto creado" });
+        setOpen(false);
+        form.reset();
+      } else {
+        toast({ title: "Error", description: res.error, variant: "destructive" });
+      }
     });
-    
-    setIsLoading(false);
-    setOpen(false);
-    form.reset();
   };
-  
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            Crear Proyecto
-        </Button>
+        <Button><PlusCircle className="h-4 w-4 mr-2" /> Nuevo proyecto</Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle>Crear Nuevo Proyecto Comunitario</DialogTitle>
-          <DialogDescription>
-            Completa el formulario para proponer un nuevo proyecto para la comunidad.
-          </DialogDescription>
+          <DialogTitle>Crear Proyecto</DialogTitle>
+          <DialogDescription>Publica una nueva propuesta comunitaria.</DialogDescription>
         </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <FormField
-                    control={form.control}
-                    name="title"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Título del Proyecto</FormLabel>
-                        <FormControl>
-                            <Input placeholder="Ej: Remodelación Salón Comunal" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                />
-                <FormField
-                    control={form.control}
-                    name="budget"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Presupuesto Estimado (COP)</FormLabel>
-                        <FormControl>
-                            <Input type="number" placeholder="Ej: 35000000" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                />
-            </div>
-            <FormField
-                control={form.control}
-                name="description"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Descripción Detallada</FormLabel>
-                    <FormControl>
-                        <Textarea placeholder="Describe en qué consiste el proyecto..." {...field} />
-                    </FormControl>
-                    <FormMessage />
-                    </FormItem>
-                )}
-            />
-            <FormField
-                control={form.control}
-                name="justification"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Justificación</FormLabel>
-                    <FormControl>
-                        <Textarea placeholder="Explica por qué este proyecto es necesario o beneficioso..." {...field} />
-                    </FormControl>
-                    <FormMessage />
-                    </FormItem>
-                )}
-            />
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <FormField
-                    control={form.control}
-                    name="priority"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Prioridad</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <FormControl>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Selecciona una prioridad" />
-                            </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                                <SelectItem value="low">Baja</SelectItem>
-                                <SelectItem value="medium">Media</SelectItem>
-                                <SelectItem value="high">Alta</SelectItem>
-                            </SelectContent>
-                        </Select>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                />
-                <FormField
-                    control={form.control}
-                    name="viability"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Viabilidad</FormLabel>
-                        <FormControl>
-                            <Input placeholder="Describe la viabilidad del proyecto" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                />
-            </div>
-            <DialogFooter>
-                <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Cancelar</Button>
-                <Button type="submit" disabled={isLoading}>
-                    {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Guardar Proyecto
-                </Button>
-            </DialogFooter>
-          </form>
-        </Form>
+
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
+          <Input placeholder="Título" {...form.register("title")} />
+          <Textarea placeholder="Descripción" {...form.register("description")} />
+          <Input type="number" placeholder="Presupuesto (COP)" {...form.register("budget")} />
+          <Select onValueChange={(v:any)=>form.setValue("status", v)} defaultValue="proposal">
+            <SelectTrigger><SelectValue placeholder="Estado" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="proposal">Propuesta</SelectItem>
+              <SelectItem value="voting">Votación</SelectItem>
+              <SelectItem value="approved">Aprobado</SelectItem>
+              <SelectItem value="rejected">Rechazado</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <DialogFooter>
+            <Button type="submit" disabled={pending}>
+              {pending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Guardando…</> : "Guardar"}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );
