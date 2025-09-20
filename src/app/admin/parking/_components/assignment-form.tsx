@@ -1,3 +1,5 @@
+
+
 "use client";
 
 import { useState, useMemo } from 'react';
@@ -155,7 +157,7 @@ export function AssignmentForm({ onAssignmentCreated, residentsWithVehicles, ava
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Selecciona un vehículo" />
-                      </Trigger>
+                      </SelectTrigger>
                     </FormControl>
                     <SelectContent>
                       {userVehicles.map(vehicle => (
@@ -179,7 +181,7 @@ export function AssignmentForm({ onAssignmentCreated, residentsWithVehicles, ava
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Selecciona un parqueadero" />
-                      </Trigger>
+                      </SelectTrigger>
                     </FormControl>
                     <SelectContent>
                       {availableSpots.map(spot => (
@@ -269,3 +271,5 @@ export function AssignmentForm({ onAssignmentCreated, residentsWithVehicles, ava
     </Dialog>
   );
 }
+
+    
