@@ -12,16 +12,17 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-// This file is not intended for use in a mock-data environment.
-// Initialize Firebase for when it's re-enabled.
+// Initialize Firebase
 let app;
 let auth;
 let db;
 
-if (firebaseConfig.apiKey) {
+if (firebaseConfig.apiKey && firebaseConfig.projectId) {
     app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
     auth = getAuth(app);
     db = getFirestore(app);
+} else {
+    console.warn("Firebase config not found, features requiring Firebase will not work.");
 }
 
 
