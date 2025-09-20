@@ -1,9 +1,11 @@
 
-import { profiles, vehicles, parkingSpots, parkingAssignments } from '@/lib/mock-data';
+import { db } from '@/lib/firebase/server';
 import { ParkingClient } from './_components/client';
 import type { ParkingAssignment, Profile, Vehicle, ParkingSpot } from '@/lib/types';
+import { unstable_noStore as noStore } from 'next/cache';
 
-type AssignmentData = {
+// This type is used by the client component
+export type AssignmentData = {
   id: string;
   userName: string;
   userHouse: string;
@@ -13,48 +15,85 @@ type AssignmentData = {
   endDate: Date;
   paymentStatus: 'paid' | 'unpaid';
   status: 'active' | 'expired' | 'cancelled';
-  createdAt: Date;
 };
 
-// This function processes mock data to simulate fetching from a real API
-const getParkingData = (): AssignmentData[] => {
-    return parkingAssignments.map(assignment => {
+// This function processes data from Firestore to be sent to the client
+const getParkingData = async (): Promise<AssignmentData[]> => {
+    noStore(); // Ensures data is fetched on every request
+    if (!db) {
+        console.error("Firestore is not initialized.");
+        return [];
+    }
+
+    const assignmentsSnap = await db.collection('parkingAssignments').orderBy('createdAt', 'desc').get();
+    const profilesSnap = await db.collection('profiles').get();
+    const vehiclesSnap = await db.collection('vehicles').get();
+    const spotsSnap = await db.collection('parkingSpots').get();
+
+    const profiles = profilesSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Profile));
+    const vehicles = vehiclesSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Vehicle));
+    const spots = spotsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as ParkingSpot));
+
+    const assignmentsData = assignmentsSnap.docs.map(doc => {
+        const assignment = { id: doc.id, ...doc.data() } as ParkingAssignment;
+        
+        // Firestore timestamps need to be converted to JS Dates
+        const firestoreTimestampToDate = (timestamp: any): Date => {
+             if (!timestamp) return new Date();
+             return new Date(timestamp._seconds * 1000 + timestamp._nanoseconds / 1000000);
+        }
+        
         const user = profiles.find(p => p.id === assignment.userId);
         const vehicle = vehicles.find(v => v.id === assignment.vehicleId);
-        const spot = parkingSpots.find(s => s.id === assignment.parkingSpotId);
+        const spot = spots.find(s => s.id === assignment.parkingSpotId);
+        
         return {
             id: assignment.id,
             userName: user?.fullName || 'N/A',
             userHouse: user?.houseNumber || 'N/A',
             vehiclePlate: vehicle?.licensePlate || 'N/A',
             spotNumber: spot?.spotNumber || 'N/A',
-            startDate: assignment.startDate,
-            endDate: assignment.endDate,
+            startDate: firestoreTimestampToDate(assignment.startDate),
+            endDate: firestoreTimestampToDate(assignment.endDate),
             paymentStatus: assignment.paymentStatus,
             status: assignment.status,
-            createdAt: assignment.createdAt,
         };
-    }).sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime());
+    });
+
+    return assignmentsData;
 }
 
-const getFormData = (): { residentsWithVehicles: (Profile & { vehicles: Vehicle[] })[], availableSpots: ParkingSpot[] } => {
+const getFormData = async (): Promise<{ residentsWithVehicles: (Profile & { vehicles: Vehicle[] })[], availableSpots: ParkingSpot[] }> => {
+    noStore();
+    if (!db) {
+        console.error("Firestore is not initialized.");
+        return { residentsWithVehicles: [], availableSpots: [] };
+    }
+    
+    const [profilesSnap, vehiclesSnap, spotsSnap] = await Promise.all([
+        db.collection('profiles').where('role', '==', 'resident').get(),
+        db.collection('vehicles').where('active', '==', true).get(),
+        db.collection('parkingSpots').where('status', '==', 'available').get()
+    ]);
+
+    const profiles = profilesSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Profile));
+    const vehicles = vehiclesSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Vehicle));
+    const availableSpots = spotsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as ParkingSpot));
+    
     const residentsWithVehicles = profiles
-        .filter(p => p.role === 'resident')
         .map(resident => ({
             ...resident,
-            vehicles: vehicles.filter(v => v.userId === resident.id && v.active),
+            vehicles: vehicles.filter(v => v.userId === resident.id),
         }))
         .filter(resident => resident.vehicles.length > 0);
-    
-    const availableSpots = parkingSpots.filter(spot => spot.status === 'available');
 
     return { residentsWithVehicles, availableSpots };
 }
 
 
-export default function ParkingAdminPage() {
-  const initialData = getParkingData();
-  const { residentsWithVehicles, availableSpots } = getFormData();
+export default async function ParkingAdminPage() {
+  const initialData = await getParkingData();
+  const { residentsWithVehicles, availableSpots } = await getFormData();
 
   return (
     <div className="space-y-4">

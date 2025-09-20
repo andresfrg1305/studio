@@ -11,6 +11,7 @@ import { Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { useRouter } from "next/navigation";
+import Link from "next/link";            // ← importa Link
 import { loginAndEnsureProfile } from "@/lib/auth-client";
 
 const formSchema = z.object({
@@ -34,9 +35,7 @@ export function LoginForm() {
     try {
       setIsLoading(true);
       const role = await loginAndEnsureProfile(data.email, data.password);
-
       toast({ title: "Sesión iniciada", description: `Bienvenido (${role}).` });
-
       router.push(role === "admin" ? "/admin/dashboard" : "/resident/dashboard");
     } catch (err: any) {
       toast({
@@ -74,10 +73,16 @@ export function LoginForm() {
             />
           </div>
         </CardContent>
-        <CardFooter>
+
+        <CardFooter className="flex flex-col gap-3">
           <Button type="submit" className="w-full" disabled={isLoading}>
-            {isLoading ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" />Entrando…</>) : "Entrar"}
+            {isLoading ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Entrando…</>) : "Entrar"}
           </Button>
+
+          <p className="mt-1 text-center text-sm">
+            ¿No tienes cuenta?{" "}
+            <Link href="/register" className="underline">Crear cuenta</Link>
+          </p>
         </CardFooter>
       </form>
     </Card>

@@ -6,7 +6,7 @@ export interface Profile {
   phone: string;
   interiorNumber: number;
   houseNumber: string;
-  createdAt: Date;
+  createdAt: any; // Can be Date or Firebase Timestamp
 }
 
 export interface Vehicle {
@@ -31,11 +31,11 @@ export interface ParkingAssignment {
   parkingSpotId: string;
   userId: string;
   vehicleId: string;
-  startDate: Date;
-  endDate: Date;
+  startDate: any; // Can be Date or Firebase Timestamp
+  endDate: any; // Can be Date or Firebase Timestamp
   paymentStatus: 'paid' | 'unpaid';
   status: 'active' | 'expired' | 'cancelled';
-  createdAt: Date;
+  createdAt: any; // Can be Date or Firebase Timestamp
 }
 
 export interface CommunityProject {
@@ -47,9 +47,9 @@ export interface CommunityProject {
   viability: string;
   budget: number;
   status: 'proposal' | 'voting' | 'approved' | 'rejected';
-  votingDeadline: Date;
+  votingDeadline: any; // Can be Date or Firebase Timestamp
   createdBy: string; // user id
-  createdAt: Date;
+  createdAt: any; // Can be Date or Firebase Timestamp
 }
 
 export interface ProjectQuote {
@@ -60,7 +60,7 @@ export interface ProjectQuote {
   description: string;
   fileUrl: string;
   fileName: string;
-  createdAt: Date;
+  createdAt: any; // Can be Date or Firebase Timestamp
 }
 
 export interface ProjectVote {
@@ -68,7 +68,7 @@ export interface ProjectVote {
   projectId: string;
   userId: string;
   voteChoice: string; // quote id
-  createdAt: Date;
+  createdAt: any; // Can be Date or Firebase Timestamp
 }
 
 export interface AppNotification {
@@ -78,5 +78,5 @@ export interface AppNotification {
   message: string;
   type: 'parking' | 'project' | 'general' | 'payment';
   read: boolean;
-  createdAt: Date;
+  createdAt: any; // Can be Date or Firebase Timestamp
 }

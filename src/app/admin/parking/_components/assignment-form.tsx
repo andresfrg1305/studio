@@ -1,8 +1,7 @@
 
-
 "use client";
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -43,6 +42,8 @@ import { format } from 'date-fns';
 import { CalendarIcon, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { ParkingAssignment, Profile, Vehicle, ParkingSpot } from '@/lib/types';
+import { createParkingAssignment } from '../_actions/manage-parking';
+import { useRouter } from 'next/navigation';
 
 
 const formSchema = z.object({
@@ -57,18 +58,18 @@ const formSchema = z.object({
   path: ['endDate'],
 });
 
-type AssignmentFormValues = z.infer<typeof formSchema>;
+export type AssignmentFormValues = z.infer<typeof formSchema>;
 
 interface AssignmentFormProps {
-  onAssignmentCreated: (assignment: ParkingAssignment) => void;
   residentsWithVehicles: (Profile & { vehicles: Vehicle[] })[];
   availableSpots: ParkingSpot[];
 }
 
-export function AssignmentForm({ onAssignmentCreated, residentsWithVehicles, availableSpots }: AssignmentFormProps) {
+export function AssignmentForm({ residentsWithVehicles, availableSpots }: AssignmentFormProps) {
   const { toast } = useToast();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isPending, startTransition] = useTransition();
   
   const form = useForm<AssignmentFormValues>({
     resolver: zodResolver(formSchema),
@@ -86,27 +87,25 @@ export function AssignmentForm({ onAssignmentCreated, residentsWithVehicles, ava
   }, [selectedUserId, residentsWithVehicles]);
   
   const onSubmit = async (data: AssignmentFormValues) => {
-    setIsLoading(true);
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000)); 
+    startTransition(async () => {
+      const result = await createParkingAssignment(data);
 
-    const newAssignment: ParkingAssignment = {
-      ...data,
-      id: `assignment-${Date.now()}`,
-      status: 'active',
-      createdAt: new Date(),
-    };
-
-    onAssignmentCreated(newAssignment);
-
-    toast({
-      title: 'Asignación Creada (Simulación)',
-      description: `El parqueadero ha sido asignado al residente.`,
+      if (result.success) {
+        toast({
+          title: 'Asignación Creada',
+          description: `El parqueadero ha sido asignado al residente.`,
+        });
+        setOpen(false);
+        form.reset();
+        router.refresh(); // Recarga los datos de la página del servidor
+      } else {
+        toast({
+          variant: 'destructive',
+          title: 'Error al crear la asignación',
+          description: result.error || 'Ocurrió un error inesperado.',
+        });
+      }
     });
-    
-    setIsLoading(false);
-    setOpen(false);
-    form.reset();
   };
   
   return (
@@ -256,12 +255,34 @@ export function AssignmentForm({ onAssignmentCreated, residentsWithVehicles, ava
                 />
             </div>
 
+             <FormField
+              control={form.control}
+              name="paymentStatus"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Estado del Pago</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecciona un estado" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="unpaid">Pendiente</SelectItem>
+                      <SelectItem value="paid">Pagado</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
             <DialogFooter>
                 <DialogClose asChild>
                     <Button type="button" variant="secondary">Cancelar</Button>
                 </DialogClose>
-                <Button type="submit" disabled={isLoading}>
-                    {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                <Button type="submit" disabled={isPending}>
+                    {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     Guardar Asignación
                 </Button>
             </DialogFooter>
@@ -271,5 +292,3 @@ export function AssignmentForm({ onAssignmentCreated, residentsWithVehicles, ava
     </Dialog>
   );
 }
-
-    

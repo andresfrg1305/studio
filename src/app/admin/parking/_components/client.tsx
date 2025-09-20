@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import type { Profile, Vehicle, ParkingSpot } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,6 @@ import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { ChevronDown, FileDown } from 'lucide-react';
 import { AssignmentForm } from './assignment-form';
-import type { ParkingAssignment } from '@/lib/types';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import * as XLSX from 'xlsx';
@@ -26,7 +25,6 @@ export type AssignmentData = {
   endDate: Date;
   paymentStatus: 'paid' | 'unpaid';
   status: 'active' | 'expired' | 'cancelled';
-  createdAt: Date;
 };
 
 // Extend jsPDF with autoTable
@@ -44,6 +42,11 @@ export function ParkingClient({ initialData, residentsWithVehicles, availableSpo
   const [data, setData] = useState<AssignmentData[]>(initialData);
   const [filter, setFilter] = useState('');
 
+  // Sincroniza el estado con las props si cambian (por ej, al refrescar la página)
+  useEffect(() => {
+    setData(initialData);
+  }, [initialData]);
+
   const [visibleColumns, setVisibleColumns] = useState({
     userHouse: true,
     userName: true,
@@ -53,29 +56,6 @@ export function ParkingClient({ initialData, residentsWithVehicles, availableSpo
     endDate: true,
     paymentStatus: true,
   });
-  
-  const handleAssignmentCreated = (newAssignment: ParkingAssignment) => {
-    // This is a mock update. In a real app, you'd refetch or use a server action.
-    const user = residentsWithVehicles.find(r => r.id === newAssignment.userId);
-    const vehicle = user?.vehicles.find(v => v.id === newAssignment.vehicleId);
-    const spot = availableSpots.find(s => s.id === newAssignment.parkingSpotId);
-
-    if (user && vehicle && spot) {
-        const newAssignmentData: AssignmentData = {
-            id: newAssignment.id,
-            userName: user.fullName,
-            userHouse: user.houseNumber,
-            vehiclePlate: vehicle.licensePlate,
-            spotNumber: spot.spotNumber,
-            startDate: newAssignment.startDate,
-            endDate: newAssignment.endDate,
-            paymentStatus: newAssignment.paymentStatus,
-            status: newAssignment.status,
-            createdAt: newAssignment.createdAt,
-        };
-        setData(prev => [newAssignmentData, ...prev]);
-    }
-  };
 
   const filteredData = useMemo(() => 
     data.filter(item =>
@@ -173,7 +153,6 @@ export function ParkingClient({ initialData, residentsWithVehicles, availableSpo
             <Button variant="outline" onClick={handleExportPDF}><FileDown className="mr-2 h-4 w-4" /> Exportar PDF</Button>
             <Button variant="outline" onClick={handleExportExcel}><FileDown className="mr-2 h-4 w-4" /> Exportar Excel</Button>
             <AssignmentForm 
-              onAssignmentCreated={handleAssignmentCreated}
               residentsWithVehicles={residentsWithVehicles}
               availableSpots={availableSpots}
             />
