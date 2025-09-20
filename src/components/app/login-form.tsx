@@ -1,92 +1,82 @@
-
 "use client";
 
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Loader2 } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
-import { Card, CardContent, CardFooter } from '../ui/card';
-import { useRouter } from 'next/navigation';
+import { useState } from "react";
+import * as z from "zod";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Loader2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
+import { useRouter } from "next/navigation";
+import { loginAndEnsureProfile } from "@/lib/auth-client";
 
 const formSchema = z.object({
-  email: z.string().email({ message: 'Por favor ingresa un email válido.' }),
-  password: z.string().optional(),
+  email: z.string().email({ message: "Ingresa un email válido." }),
+  password: z.string().min(6, "Mínimo 6 caracteres."),
 });
 
 type LoginFormValues = z.infer<typeof formSchema>;
 
 export function LoginForm() {
   const { toast } = useToast();
-  const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+  const [isLoading, setIsLoading] = useState(false);
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      email: '',
-      password: '',
-    },
+    defaultValues: { email: "", password: "" },
   });
 
   const onSubmit = async (data: LoginFormValues) => {
-    setIsLoading(true);
+    try {
+      setIsLoading(true);
+      const role = await loginAndEnsureProfile(data.email, data.password);
 
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
+      toast({ title: "Sesión iniciada", description: `Bienvenido (${role}).` });
 
-    if (data.email.toLowerCase() === 'admin@grecoph.com') {
-        router.push('/admin/dashboard');
-    } else {
-        router.push('/resident/dashboard');
+      router.push(role === "admin" ? "/admin/dashboard" : "/resident/dashboard");
+    } catch (err: any) {
+      toast({
+        title: "Error al iniciar sesión",
+        description: err?.message ?? "Revisa tus credenciales.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
     }
-
-    toast({
-        title: 'Inicio de Sesión Simulado',
-        description: `Redirigiendo al panel de ${data.email.toLowerCase() === 'admin@grecoph.com' ? 'administrador' : 'residente'}.`
-    });
   };
 
   return (
     <Card>
       <form onSubmit={form.handleSubmit(onSubmit)}>
         <CardContent className="space-y-4 pt-6">
-          <div className="grid gap-2">
+          <div>
             <Label htmlFor="email">Email</Label>
             <Input
               id="email"
-              placeholder="admin@grecoph.com"
               type="email"
-              autoCapitalize="none"
-              autoComplete="email"
-              autoCorrect="off"
-              disabled={isLoading}
-              {...form.register('email')}
+              {...form.register("email")}
+              placeholder="tucorreo@dominio.com"
+              required
             />
-            {form.formState.errors.email && (
-              <p className="text-sm text-destructive">{form.formState.errors.email.message}</p>
-            )}
           </div>
-          <div className="grid gap-2">
-            <Label htmlFor="password">Contraseña (será ignorada)</Label>
+          <div>
+            <Label htmlFor="password">Contraseña</Label>
             <Input
               id="password"
-              placeholder="••••••••"
               type="password"
-              autoComplete="current-password"
-              disabled={isLoading}
-              {...form.register('password')}
+              {...form.register("password")}
+              placeholder="••••••••"
+              required
             />
           </div>
         </CardContent>
-        <CardFooter className="flex flex-col">
-          <Button disabled={isLoading} className="w-full">
-            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Iniciar Sesión
+        <CardFooter>
+          <Button type="submit" className="w-full" disabled={isLoading}>
+            {isLoading ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" />Entrando…</>) : "Entrar"}
           </Button>
         </CardFooter>
       </form>
