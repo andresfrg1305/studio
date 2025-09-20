@@ -1,36 +1,22 @@
-// server.ts
-import { initializeApp, getApps, cert, type App } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
-import { getFirestore } from 'firebase-admin/firestore';
+// src/lib/firebase/server.ts
+import * as admin from "firebase-admin";
 
-let adminApp: App | undefined;
-let auth: ReturnType<typeof getAuth> | undefined;
-let db: ReturnType<typeof getFirestore> | undefined;
+let app: admin.app.App | null = null;
 
-const serviceAccountKeyString = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
-
-if (serviceAccountKeyString) {
+if (process.env.FIREBASE_SERVICE_ACCOUNT_KEY) {
+  if (!admin.apps.length) {
     try {
-        const serviceAccount = JSON.parse(serviceAccountKeyString);
-        if (!getApps().length) {
-            adminApp = initializeApp({
-                credential: cert(serviceAccount),
-            });
-        } else {
-            adminApp = getApps()[0];
-        }
+      const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY);
+      app = admin.initializeApp({
+        credential: admin.credential.cert(serviceAccount),
+      });
     } catch (error) {
-        console.error("Failed to parse or initialize Firebase Admin SDK:", error);
+      console.error("Failed to initialize Firebase Admin SDK", error);
     }
-} else {
-    console.warn('FIREBASE_SERVICE_ACCOUNT_KEY is not set in environment variables. Firebase Admin SDK will not be initialized.');
+  } else {
+    app = admin.app();
+  }
 }
 
-
-if (adminApp) {
-  auth = getAuth(adminApp);
-  db = getFirestore(adminApp);
-}
-
-// Export auth and db, but they might be undefined if initialization failed
-export { auth, db };
+export const db = app ? admin.firestore() : null;
+export const auth = app ? admin.auth() : null;
