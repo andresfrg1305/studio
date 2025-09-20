@@ -40,7 +40,9 @@ const formSchema = z.object({
     (a) => parseInt(z.string().parse(a), 10),
     z.number().min(1, 'El interior debe ser mayor a 0.').max(8, 'El interior debe ser máximo 8.')
   ),
-  licensePlate: z.string().regex(/^[A-Z]{3}-\d{3}$/, 'La placa debe tener el formato ABC-123').optional().or(z.literal('')),
+  licensePlate: z.string().optional().or(z.literal('')).refine(val => !val || /^[A-Z]{3}-\d{3}$/.test(val), {
+    message: "La placa debe tener el formato ABC-123 o estar vacía.",
+  }),
   brand: z.string().optional(),
   model: z.string().optional(),
   color: z.string().optional(),
