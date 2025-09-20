@@ -4,12 +4,11 @@ import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  "projectId": "gestionaph",
+  "appId": "1:387593652697:web:bf022f04dfa9df9c9c31c8",
+  "apiKey": "AIzaSyBzXUnfGamjLmgaJPHprhfMp_CCD33LLGM",
+  "authDomain": "gestionaph.firebaseapp.com",
+  "messagingSenderId": "387593652697"
 };
 
 // Initialize Firebase
