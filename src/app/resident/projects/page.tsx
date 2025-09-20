@@ -11,6 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { communityProjects, projectQuotes, projectVotes, profiles } from '@/lib/mock-data';
+import { format } from 'date-fns';
 
 export default function ResidentProjectsPage() {
     const user = profiles.find(p => p.role === 'resident'); // Get a mock resident
@@ -158,8 +159,8 @@ export default function ResidentProjectsPage() {
                         {userVote && <p className="text-sm text-primary font-medium mt-4">Ya has votado en este proyecto.</p>}
                     </CardContent>
                     <CardFooter className="text-xs text-muted-foreground">
-                        {project.createdAt && `Publicado el ${new Date(project.createdAt).toLocaleDateString()}`}
-                        {project.status === 'voting' && project.votingDeadline && ` - Votación cierra el ${new Date(project.votingDeadline).toLocaleDateString()}`}
+                        {project.createdAt && `Publicado el ${format(new Date(project.createdAt), 'dd/MM/yyyy')}`}
+                        {project.status === 'voting' && project.votingDeadline && ` - Votación cierra el ${format(new Date(project.votingDeadline), 'dd/MM/yyyy')}`}
                     </CardFooter>
                 </Card>
                 )

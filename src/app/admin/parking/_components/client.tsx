@@ -98,8 +98,8 @@ export function ParkingClient({ initialData, residentsWithVehicles, availableSpo
             item.userName,
             item.vehiclePlate,
             item.spotNumber,
-            format(new Date(item.startDate), 'yyyy-MM-dd'),
-            format(new Date(item.endDate), 'yyyy-MM-dd'),
+            format(new Date(item.startDate), 'dd/MM/yyyy'),
+            format(new Date(item.endDate), 'dd/MM/yyyy'),
             item.paymentStatus === 'paid' ? 'Pagado' : 'Pendiente'
         ];
         tableRows.push(itemData);
@@ -121,8 +121,8 @@ export function ParkingClient({ initialData, residentsWithVehicles, availableSpo
         "Residente": item.userName,
         "Placa": item.vehiclePlate,
         "Parqueadero": item.spotNumber,
-        "Inicio": format(new Date(item.startDate), 'yyyy-MM-dd'),
-        "Fin": format(new Date(item.endDate), 'yyyy-MM-dd'),
+        "Inicio": format(new Date(item.startDate), 'dd/MM/yyyy'),
+        "Fin": format(new Date(item.endDate), 'dd/MM/yyyy'),
         "Estado Pago": item.paymentStatus === 'paid' ? 'Pagado' : 'Pendiente',
       }))
     );
@@ -200,8 +200,8 @@ export function ParkingClient({ initialData, residentsWithVehicles, availableSpo
                   {visibleColumns.userName && <TableCell className="font-medium">{item.userName}</TableCell>}
                   {visibleColumns.vehiclePlate && <TableCell>{item.vehiclePlate}</TableCell>}
                   {visibleColumns.spotNumber && <TableCell>{item.spotNumber}</TableCell>}
-                  {visibleColumns.startDate && <TableCell>{new Date(item.startDate).toLocaleDateString()}</TableCell>}
-                  {visibleColumns.endDate && <TableCell>{new Date(item.endDate).toLocaleDateString()}</TableCell>}
+                  {visibleColumns.startDate && <TableCell>{format(new Date(item.startDate), 'dd/MM/yyyy')}</TableCell>}
+                  {visibleColumns.endDate && <TableCell>{format(new Date(item.endDate), 'dd/MM/yyyy')}</TableCell>}
                   {visibleColumns.paymentStatus && (
                     <TableCell>
                       <Badge variant={paymentStatusVariant[item.paymentStatus]}>

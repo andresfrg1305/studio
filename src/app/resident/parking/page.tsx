@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,6 +8,7 @@ import { Car, Calendar, Wallet, MapPin } from "lucide-react";
 import { useState, useEffect } from "react";
 import { profiles, parkingAssignments, vehicles, parkingSpots } from "@/lib/mock-data";
 import type { ParkingAssignment } from "@/lib/types";
+import { format } from "date-fns";
 
 export default function ResidentParkingPage() {
     const user = profiles.find(p => p.role === 'resident'); // Get a mock resident
@@ -61,7 +63,7 @@ export default function ResidentParkingPage() {
                             <Calendar className="h-8 w-8"/>
                             <div>
                                 <p className="text-sm font-medium">Vigencia</p>
-                                <p className="text-lg font-bold">{new Date(currentAssignment.endDate).toLocaleDateString()}</p>
+                                <p className="text-lg font-bold">{format(new Date(currentAssignment.endDate), 'dd/MM/yyyy')}</p>
                             </div>
                         </div>
                         <div className="flex items-center gap-3">
@@ -105,8 +107,8 @@ export default function ResidentParkingPage() {
                                 <TableRow key={assignment.id}>
                                     <TableCell className="font-medium">{spot?.spotNumber}</TableCell>
                                     <TableCell>{vehicle?.licensePlate}</TableCell>
-                                    <TableCell>{new Date(assignment.startDate).toLocaleDateString()}</TableCell>
-                                    <TableCell>{new Date(assignment.endDate).toLocaleDateString()}</TableCell>
+                                    <TableCell>{format(new Date(assignment.startDate), 'dd/MM/yyyy')}</TableCell>
+                                    <TableCell>{format(new Date(assignment.endDate), 'dd/MM/yyyy')}</TableCell>
                                     <TableCell>
                                         <Badge variant={assignment.paymentStatus === 'paid' ? 'default' : 'destructive'}>
                                           {assignment.paymentStatus === 'paid' ? 'Pagado' : 'Pendiente'}

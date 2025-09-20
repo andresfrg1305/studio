@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft, Users, FileText, BarChart, Calendar, DollarSign, CheckCircle, XCircle } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { communityProjects, projectQuotes, projectVotes, profiles } from '@/lib/mock-data';
+import { format } from 'date-fns';
 
 export default function ProjectDetailsPage() {
     const params = useParams();
@@ -152,7 +153,7 @@ export default function ProjectDetailsPage() {
                                 <div className="flex items-center gap-2">
                                     <Calendar className="h-5 w-5 text-muted-foreground" />
                                     <div>
-                                        <p className="font-semibold">{new Date(project.votingDeadline).toLocaleDateString()}</p>
+                                        <p className="font-semibold">{format(new Date(project.votingDeadline), 'dd/MM/yyyy')}</p>
                                         <p className="text-xs text-muted-foreground">Cierre de Votación</p>
                                     </div>
                                 </div>
@@ -171,7 +172,7 @@ export default function ProjectDetailsPage() {
                             )}
                         </CardContent>
                         <CardFooter className="text-xs text-muted-foreground border-t pt-4">
-                            Creado por {author?.fullName || 'N/A'} el {new Date(project.createdAt).toLocaleDateString()}
+                            Creado por {author?.fullName || 'N/A'} el {format(new Date(project.createdAt), 'dd/MM/yyyy')}
                         </CardFooter>
                     </Card>
                 </div>

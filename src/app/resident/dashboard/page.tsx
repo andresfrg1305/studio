@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowRight, Bell, Car, GanttChartSquare } from "lucide-react";
 import { profiles, parkingAssignments, parkingSpots, notifications, communityProjects } from "@/lib/mock-data";
 import type { CommunityProject } from "@/lib/types";
+import { format } from "date-fns";
 
 // This data is now fetched from mock data
 const getDashboardData = (userId: string) => {
@@ -54,7 +55,7 @@ export default function ResidentDashboardPage() {
                         {userSpot && userAssignment ? (
                             <>
                                 <p className="text-2xl font-bold">{userSpot.spotNumber}</p>
-                                <p className="text-sm text-muted-foreground">Vence el: {new Date(userAssignment.endDate).toLocaleDateString()}</p>
+                                <p className="text-sm text-muted-foreground">Vence el: {format(new Date(userAssignment.endDate), 'dd/MM/yyyy')}</p>
                             </>
                         ) : (
                             <p className="text-muted-foreground">No tienes un parqueadero asignado actualmente.</p>

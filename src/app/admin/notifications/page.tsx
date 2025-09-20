@@ -9,6 +9,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import type { AppNotification, Profile } from '@/lib/types';
 import { User as UserIcon } from 'lucide-react';
+import { format } from 'date-fns';
 
 const userColorCache = new Map<string, string>();
 const colors = [
@@ -80,7 +81,7 @@ export default function NotificationsAdminPage() {
                                         </div>
                                         <p className="text-sm text-muted-foreground">{notif.message}</p>
                                         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                            <time dateTime={new Date(notif.createdAt).toISOString()}>{new Date(notif.createdAt).toLocaleDateString()}</time>
+                                            <time dateTime={new Date(notif.createdAt).toISOString()}>{format(new Date(notif.createdAt), 'dd/MM/yyyy')}</time>
                                             <Badge variant={typeVariant[notif.type]}>{typeText[notif.type]}</Badge>
                                         </div>
                                     </div>
