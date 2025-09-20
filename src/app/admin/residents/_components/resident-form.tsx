@@ -116,154 +116,157 @@ export function ResidentForm({ onResidentCreated }: ResidentFormProps) {
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>Crear Nuevo Residente</DialogTitle>
-          <DialogDescription>
-            Completa el formulario para registrar un nuevo residente y opcionalmente su vehículo. La contraseña es para el primer inicio de sesión.
-          </DialogDescription>
-        </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="fullName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Nombre Completo</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Ej: Carolina Soto" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-               <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Email (para inicio de sesión)</FormLabel>
-                    <FormControl>
-                      <Input type="email" placeholder="ejemplo@email.com" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-               <FormField
-                control={form.control}
-                name="phone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Teléfono</FormLabel>
-                    <FormControl>
-                      <Input type="tel" placeholder="3001234567" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="interiorNumber"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Interior / Torre</FormLabel>
-                    <FormControl>
-                      <Input type="number" placeholder="Ej: 5" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-               <FormField
-                control={form.control}
-                name="houseNumber"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Casa / Apto (Identificador Único)</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Ej: Int 5 Casa 101" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            
-            <Separator />
-            
-            <Collapsible open={isVehicleSectionOpen} onOpenChange={setIsVehicleSectionOpen}>
-                <CollapsibleTrigger asChild>
-                    <Button variant="ghost" className="w-full justify-between px-2">
-                        <div className="flex items-center gap-2">
-                            <Car className="h-5 w-5" />
-                            <span>Añadir Vehículo (Opcional)</span>
-                        </div>
-                        {isVehicleSectionOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                    </Button>
-                </CollapsibleTrigger>
-                <CollapsibleContent className="space-y-4 pt-4">
-                    <FormField
-                        control={form.control}
-                        name="licensePlate"
-                        render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Placa</FormLabel>
-                            <FormControl>
-                                <Input placeholder="ABC-123" {...field} onChange={e => field.onChange(e.target.value.toUpperCase())} value={field.value ?? ''} />
-                            </FormControl>
-                            <FormMessage />
-                        </FormItem>
-                        )}
-                    />
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <FormField
-                            control={form.control}
-                            name="brand"
-                            render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Marca</FormLabel>
-                                <FormControl>
-                                    <Input placeholder="Ej: Renault" {...field} value={field.value ?? ''} />
-                                </FormControl>
-                            </FormItem>
-                            )}
-                        />
-                        <FormField
-                            control={form.control}
-                            name="model"
-                            render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Modelo</FormLabel>
-                                <FormControl>
-                                    <Input placeholder="Ej: Sandero" {...field} value={field.value ?? ''} />
-                                </FormControl>
-                            </FormItem>
-                            )}
-                        />
-                        <FormField
-                            control={form.control}
-                            name="color"
-                            render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Color</FormLabel>
-                                <FormControl>
-                                    <Input placeholder="Ej: Rojo" {...field} value={field.value ?? ''} />
-                                </FormControl>
-                            </FormItem>
-                            )}
-                        />
-                    </div>
-                     {form.formState.errors.brand && <p className="text-sm text-destructive mt-1">{form.formState.errors.brand.message}</p>}
-                </CollapsibleContent>
-            </Collapsible>
+          <form onSubmit={form.handleSubmit(onSubmit)}>
+            <DialogHeader>
+              <DialogTitle>Crear Nuevo Residente</DialogTitle>
+              <DialogDescription>
+                Completa el formulario para registrar un nuevo residente y opcionalmente su vehículo. La contraseña es para el primer inicio de sesión.
+              </DialogDescription>
+            </DialogHeader>
 
+            <div className="space-y-4 py-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                    control={form.control}
+                    name="fullName"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Nombre Completo</FormLabel>
+                        <FormControl>
+                        <Input placeholder="Ej: Carolina Soto" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+                <FormField
+                    control={form.control}
+                    name="email"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Email (para inicio de sesión)</FormLabel>
+                        <FormControl>
+                        <Input type="email" placeholder="ejemplo@email.com" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                    control={form.control}
+                    name="phone"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Teléfono</FormLabel>
+                        <FormControl>
+                        <Input type="tel" placeholder="3001234567" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+                <FormField
+                    control={form.control}
+                    name="interiorNumber"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Interior / Torre</FormLabel>
+                        <FormControl>
+                        <Input type="number" placeholder="Ej: 5" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                    control={form.control}
+                    name="houseNumber"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Casa / Apto (Identificador Único)</FormLabel>
+                        <FormControl>
+                        <Input placeholder="Ej: Int 5 Casa 101" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+                </div>
+                
+                <Separator />
+                
+                <Collapsible open={isVehicleSectionOpen} onOpenChange={setIsVehicleSectionOpen}>
+                    <CollapsibleTrigger asChild>
+                        <Button variant="ghost" className="w-full justify-between px-2">
+                            <div className="flex items-center gap-2">
+                                <Car className="h-5 w-5" />
+                                <span>Añadir Vehículo (Opcional)</span>
+                            </div>
+                            {isVehicleSectionOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                        </Button>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className="space-y-4 pt-4">
+                        <FormField
+                            control={form.control}
+                            name="licensePlate"
+                            render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Placa</FormLabel>
+                                <FormControl>
+                                    <Input placeholder="ABC-123" {...field} onChange={e => field.onChange(e.target.value.toUpperCase())} value={field.value ?? ''} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <FormField
+                                control={form.control}
+                                name="brand"
+                                render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Marca</FormLabel>
+                                    <FormControl>
+                                        <Input placeholder="Ej: Renault" {...field} value={field.value ?? ''} />
+                                    </FormControl>
+                                </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="model"
+                                render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Modelo</FormLabel>
+                                    <FormControl>
+                                        <Input placeholder="Ej: Sandero" {...field} value={field.value ?? ''} />
+                                    </FormControl>
+                                </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="color"
+                                render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Color</FormLabel>
+                                    <FormControl>
+                                        <Input placeholder="Ej: Rojo" {...field} value={field.value ?? ''} />
+                                    </FormControl>
+                                </FormItem>
+                                )}
+                            />
+                        </div>
+                        {form.formState.errors.brand && <p className="text-sm text-destructive mt-1">{form.formState.errors.brand.message}</p>}
+                    </CollapsibleContent>
+                </Collapsible>
+            </div>
+            
             <DialogFooter className="pt-4">
                 <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Cancelar</Button>
                 <Button type="submit" disabled={isLoading}>

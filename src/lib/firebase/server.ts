@@ -7,26 +7,25 @@ let adminApp: App | undefined;
 let auth: ReturnType<typeof getAuth> | undefined;
 let db: ReturnType<typeof getFirestore> | undefined;
 
-if (!getApps().length) {
-  const serviceAccountKeyString = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
+const serviceAccountKeyString = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
 
-  if (serviceAccountKeyString) {
+if (serviceAccountKeyString) {
     try {
-      const serviceAccount = JSON.parse(serviceAccountKeyString);
-      adminApp = initializeApp({
-        credential: cert(serviceAccount),
-      });
+        const serviceAccount = JSON.parse(serviceAccountKeyString);
+        if (!getApps().length) {
+            adminApp = initializeApp({
+                credential: cert(serviceAccount),
+            });
+        } else {
+            adminApp = getApps()[0];
+        }
     } catch (error) {
-      console.error("Failed to parse or initialize Firebase Admin SDK:", error);
-      // No lanzar error para que la app pueda iniciar
-      // throw new Error("Could not initialize Firebase Admin SDK. Ensure FIREBASE_SERVICE_ACCOUNT_KEY in .env.local is a valid JSON string.");
+        console.error("Failed to parse or initialize Firebase Admin SDK:", error);
     }
-  } else {
-     console.warn('FIREBASE_SERVICE_ACCOUNT_KEY is not set. Firebase Admin SDK will not be initialized.');
-  }
 } else {
-  adminApp = getApps()[0];
+    console.warn('FIREBASE_SERVICE_ACCOUNT_KEY is not set in environment variables. Firebase Admin SDK will not be initialized.');
 }
+
 
 if (adminApp) {
   auth = getAuth(adminApp);
