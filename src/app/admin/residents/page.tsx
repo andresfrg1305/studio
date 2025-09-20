@@ -1,46 +1,47 @@
 import { ResidentsClient } from "./_components/client";
+import { profiles, vehicles } from "@/lib/mock-data";
 import type { Profile } from "@/lib/types";
-import { db } from "@/lib/firebase/server";
 
-export type ResidentData = Profile & {
+export type ResidentData = {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  interiorNumber: number;
+  houseNumber: string;
   vehicleCount: number;
-  vehicles: string; // placas separadas por coma
+  vehicles: string;
 };
 
+// This function processes mock data to simulate fetching from a real API
 async function getResidents(): Promise<ResidentData[]> {
-  // Admin SDK: no pasa por Rules; ideal para páginas de admin.
-  const [profilesSnap, vehiclesSnap] = await Promise.all([
-    db.collection("profiles").get(),
-    db.collection("vehicles").get(),
-  ]);
-
-  const vehicles = new Map<string, string[]>();
-  vehiclesSnap.forEach((doc) => {
-    const v = doc.data() as { userId: string; licensePlate: string };
-    if (!vehicles.has(v.userId)) vehicles.set(v.userId, []);
-    vehicles.get(v.userId)!.push(v.licensePlate);
+  const vehicleMap = new Map<string, string[]>();
+  vehicles.forEach(v => {
+    if (!vehicleMap.has(v.userId)) {
+      vehicleMap.set(v.userId, []);
+    }
+    vehicleMap.get(v.userId)!.push(v.licensePlate);
   });
 
-  const rows: ResidentData[] = [];
-  profilesSnap.forEach((doc) => {
-    const p = doc.data() as any;
-    const list = vehicles.get(doc.id) ?? [];
-    rows.push({
-      id: doc.id,
+  const residentProfiles = profiles.filter(p => p.role === 'resident');
+
+  const rows: ResidentData[] = residentProfiles.map(p => {
+    const userVehicles = vehicleMap.get(p.id) ?? [];
+    return {
+      id: p.id,
       email: p.email,
       fullName: p.fullName,
-      role: p.role,
-      phone: p.phone ?? "",
-      interiorNumber: p.interiorNumber ?? 0,
-      houseNumber: p.houseNumber ?? "",
-      createdAt: (p.createdAt?.toDate?.() ?? new Date()),
-      vehicleCount: list.length,
-      vehicles: list.join(", "),
-    });
+      phone: p.phone,
+      interiorNumber: p.interiorNumber,
+      houseNumber: p.houseNumber,
+      vehicleCount: userVehicles.length,
+      vehicles: userVehicles.join(", "),
+    };
   });
 
   return rows.sort((a, b) => a.fullName.localeCompare(b.fullName));
 }
+
 
 export default async function ResidentsAdminPage() {
   const initialData = await getResidents();
